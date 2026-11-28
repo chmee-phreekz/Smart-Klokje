@@ -1,6 +1,6 @@
-# Smart-Klokje v2.10
+# Smart-Klokje v2.11
 
-**Aktuelle Version: v2.10** · Baustufe 2: 6 Designs, Swipe-Buttons, OTA-Update
+**Aktuelle Version: v2.11** · Baustufe 2: 6 Designs, Swipe-Buttons, OTA-Update
 
 Firmware „Smart-Klokje“ (früher RundUhr) für das **ESP32-2424S012C-I** (ESP32-C3, 1,28" rundes GC9A01-Display 240×240, CST816S-Touch).
 
@@ -11,7 +11,7 @@ Firmware „Smart-Klokje“ (früher RundUhr) für das **ESP32-2424S012C-I** (ES
 | | |
 |---|---|
 | Projekt | Smart-Klokje: WLAN-Uhr mit rundem Touchdisplay, 6 Zifferblättern und 8 frei belegbaren URL-Buttons |
-| Stand | Baustufe 2, Firmware v2.10 (siehe `RundUhr/version.h`) |
+| Stand | Baustufe 2, Firmware v2.11 (siehe `RundUhr/version.h`) |
 | Board | ESP32-2424S012C-I („1,28 Zoll ESP32 IPS Rundes Display ESP32-2424S012C-I“) |
 | Firmware | Arduino-Framework, gebaut mit PlatformIO (`espressif32@6.9.0` = Arduino-ESP32 2.0.17) |
 | Speicherbedarf v2 | ca. 1,13 MB Flash (86 % der App-Partition), ca. 45 KB RAM statisch + 115 KB Bildpuffer |
@@ -94,7 +94,7 @@ Mit PlatformIO werden alle Libraries über `platformio.ini` automatisch geladen.
 - Keine oder falsche Zugangsdaten → nach 20 s öffnet die Uhr den Access Point **`Smart-Klokje-Setup`** (offen, ohne Passwort). Handy verbinden, die Einrichtungsseite öffnet sich meist von selbst, sonst `http://192.168.4.1` aufrufen. Netzwerk auswählen, Passwort eingeben, speichern: die Uhr startet neu und verbindet sich.
 - Ist niemand 5 min lang mit dem Setup-AP verbunden und es gibt gespeicherte Daten (z. B. Router war nur kurz aus), startet die Uhr neu und versucht es erneut.
 - Im normalen Betrieb ist die Uhr unter `http://smart-klokje.local` bzw. ihrer IP erreichbar (Status, Design & Farben, Buttons, Zeitzone, WLAN).
-- Auf der Uhr kurz tippen: IP-Adresse wird 5 s eingeblendet
+- Auf der Uhr kurz tippen: IP-Adresse und darunter die Versionsnummer werden 5 s eingeblendet
 - Auf der Uhr 5 s halten: Setup-AP manuell öffnen
 
 ## Bauen und Flashen
@@ -121,7 +121,7 @@ Falls das Board nicht in den Upload-Modus geht: **Boot** gedrückt halten, kurz 
 | `net_manager.*` | WLAN, Setup-AP mit Captive Portal, Webserver mit allen Seiten |
 
 ## Versionsnummer
-Die Firmware-Version steht in `RundUhr/version.h` (`FW_VERSION`) und wird mit **jedem Pull Request um 1 erhöht** (2.10 → 2.11 → 2.12 …). Eine neue Baustufe bekommt eine neue Hauptversion (3.0). Bei jedem Versionssprung werden mit angepasst: die Überschrift und die Zeile „Aktuelle Version“ oben in dieser README, die Zeile „Stand“ in den Eckdaten und die Namen der Firmware-Dateien in `firmware/`. Angezeigt wird die Version auf der Statusseite, in der Fußzeile jeder Webseite, beim WLAN-Verbindungsaufbau auf dem Display und in der seriellen Ausgabe.
+Die Firmware-Version steht in `RundUhr/version.h` (`FW_VERSION`) und wird mit **jedem Pull Request um 1 erhöht** (2.10 → 2.11 → 2.12 …). Eine neue Baustufe bekommt eine neue Hauptversion (3.0). Bei jedem Versionssprung werden mit angepasst: die Überschrift und die Zeile „Aktuelle Version“ oben in dieser README, die Zeile „Stand“ in den Eckdaten und die Namen der Firmware-Dateien in `firmware/`. Angezeigt wird die Version auf der Statusseite, in der Fußzeile jeder Webseite, beim WLAN-Verbindungsaufbau und nach kurzem Tippen auf dem Display und in der seriellen Ausgabe.
 
 ## Hinweise
 - Der Quellordner heißt weiterhin `RundUhr/` (die Arduino IDE verlangt, dass Ordner und `.ino` gleich heißen); die gespeicherten Einstellungen von v1 bleiben beim Update erhalten.
