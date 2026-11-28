@@ -11,6 +11,10 @@ Gebaut mit `pio run` (espressif32@6.9.0). Ab v2.14 gibt es je Gerät eigene Date
 
 | Datei | Inhalt | Flash-Adresse |
 |---|---|---|
+| `Smart-Klokje-v2.15-ESP32-2424S012-full.bin` | v2.15 für ESP32-2424S012C-I: komplett | `0x0` |
+| `Smart-Klokje-v2.15-ESP32-2424S012-app.bin` | v2.15 für ESP32-2424S012C-I: nur die App | `0x10000` |
+| `Smart-Klokje-v2.15-ESP32-S3-Touch-LCD-1.85C-full.bin` | v2.15 für ESP32-S3-Touch-LCD-1.85C (Display-Fix, Farbbalken beim Start, Diagnose): komplett | `0x0` |
+| `Smart-Klokje-v2.15-ESP32-S3-Touch-LCD-1.85C-app.bin` | v2.15 für ESP32-S3-Touch-LCD-1.85C: nur die App | `0x10000` |
 | `Smart-Klokje-v2.14-ESP32-2424S012-full.bin` | v2.14 für ESP32-2424S012C-I: komplett | `0x0` |
 | `Smart-Klokje-v2.14-ESP32-2424S012-app.bin` | v2.14 für ESP32-2424S012C-I: nur die App | `0x10000` |
 | `Smart-Klokje-v2.14-ESP32-S3-Touch-LCD-1.85C-full.bin` | v2.14 für ESP32-S3-Touch-LCD-1.85C: komplett | `0x0` |
@@ -28,14 +32,14 @@ Gebaut mit `pio run` (espressif32@6.9.0). Ab v2.14 gibt es je Gerät eigene Date
 | `RundUhr-v1-full.bin` | v1 (nur analoge Uhr), komplett | `0x0` |
 | `RundUhr-v1-app.bin` | v1, nur die App | `0x10000` |
 
-Von älteren Versionen auf v2.14 reicht das App-Image: WLAN-Daten und Farben bleiben erhalten.
+Von älteren Versionen auf v2.15 reicht das App-Image: WLAN-Daten und Farben bleiben erhalten.
 
-    esptool.py --chip esp32c3 write_flash 0x10000 Smart-Klokje-v2.14-ESP32-2424S012-app.bin
+    esptool.py --chip esp32c3 write_flash 0x10000 Smart-Klokje-v2.15-ESP32-2424S012-app.bin
 
 Komplett flashen (z. B. bei neuem Board):
 
-    esptool.py --chip esp32c3 write_flash 0x0 Smart-Klokje-v2.14-ESP32-2424S012-full.bin
-    esptool.py --chip esp32s3 write_flash 0x0 Smart-Klokje-v2.14-ESP32-S3-Touch-LCD-1.85C-full.bin
+    esptool.py --chip esp32c3 write_flash 0x0 Smart-Klokje-v2.15-ESP32-2424S012-full.bin
+    esptool.py --chip esp32s3 write_flash 0x0 Smart-Klokje-v2.15-ESP32-S3-Touch-LCD-1.85C-full.bin
 
 Das Waveshare-Board beim ersten Mal immer mit der **-full.bin** flashen (andere Partitionstabelle als die Werks-Firmware). Die Update-Seite der Uhr lehnt Dateien für ein anderes Gerät ab.
 

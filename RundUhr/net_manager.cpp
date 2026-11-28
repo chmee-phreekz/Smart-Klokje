@@ -245,7 +245,8 @@ void NetManager::handleRoot() {
   b += "<dt>Signal</dt><dd>" + String(rssi) + " dBm (" + q + ")</dd>";
   b += "<dt>Adresse</dt><dd>" + WiFi.localIP().toString() + " · " + htmlEscape(_s.hostname) + ".local</dd>";
   b += "<dt>Firmware</dt><dd>v" FW_VERSION "</dd>";
-  b += "<dt>Gerät</dt><dd>" + htmlEscape(board::NAME) + "</dd></dl></div>";
+  b += "<dt>Gerät</dt><dd>" + htmlEscape(board::NAME) + "</dd>";
+  b += "<dt>Hardware</dt><dd><small>" + htmlEscape(board::info()) + "</small></dd></dl></div>";
   b += "<div class=tiles>"
        "<a href=/design>Design &amp; Farben<small>Zifferblatt, Farben, Drehung</small></a>"
        "<a href=/buttons>Buttons<small>8 URLs zum Antippen</small></a>"
@@ -274,6 +275,7 @@ void NetManager::handleWifiForm() {
        "<small>Buchstaben, Ziffern und Bindestrich. Die Uhr ist danach unter "
        "<b>http://&lt;name&gt;.local</b> erreichbar und erscheint so im Router. Leer lassen = Standard: " +
        defaultHostname() + "</small></div><button type=submit>Speichern &amp; neu starten</button></form>";
+  b += "<p><small>" + htmlEscape(board::NAME) + "<br>" + htmlEscape(board::info()) + "</small></p>";
   _server.send(200, "text/html; charset=utf-8", page(b));
 }
 

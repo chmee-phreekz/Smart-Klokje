@@ -35,5 +35,9 @@ bool    getTouch(int32_t *x, int32_t *y) { return lcd.getTouch(x, y); }
 LGFX_Sprite *canvas() { return sprOk ? &spr : nullptr; }
 void present() { if (sprOk) spr.pushSprite(0, 0); }
 
+String info() {
+  return String("Display GC9A01 · Puffer ") + (!sprOk ? "keiner" : spr.getColorDepth() == 16 ? "16 Bit" : "8 Bit");
+}
+
 }  // namespace board
 #endif
