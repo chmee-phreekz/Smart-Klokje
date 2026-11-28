@@ -2,28 +2,60 @@
 #include <Arduino.h>
 
 // Farbschema der Uhr (RGB888, z. B. 0xFF0000 = Rot).
-// Baustufe 2: Diese Werte werden über die Webseite änderbar.
+// Wird über die Webseite /design geändert und gilt für alle Designs.
 struct Theme {
   uint32_t background = 0x000000;  // Zifferblatt-Hintergrund
   uint32_t ring       = 0x303030;  // äußerer Ring
   uint32_t ticks      = 0xC0C0C0;  // Minutenstriche
-  uint32_t ticksHour  = 0xFFFFFF;  // Stundenstriche
-  uint32_t numbers    = 0xFFFFFF;  // Ziffern 12/3/6/9
-  uint32_t hourHand   = 0xFFFFFF;
-  uint32_t minuteHand = 0xFFFFFF;
-  uint32_t secondHand = 0xFF3030;
-  uint32_t center     = 0xFF3030;  // Mittelpunkt
+  uint32_t ticksHour  = 0xFFFFFF;  // Stundenstriche / Indizes
+  uint32_t numbers    = 0xFFFFFF;  // Ziffern
+  uint32_t hourHand   = 0xFFFFFF;  // Stundenzeiger bzw. Stunden (digital)
+  uint32_t minuteHand = 0xFFFFFF;  // Minutenzeiger bzw. Minuten (digital)
+  uint32_t secondHand = 0xFF3030;  // Sekundenzeiger bzw. Sekunden (digital)
+  uint32_t center     = 0xFF3030;  // Mittelpunkt / Akzent
 };
 
+// Zifferblatt-Designs
+enum Design : uint8_t {
+  DESIGN_CLASSIC = 0,   // Analog klassisch
+  DESIGN_MODERN,        // Analog modern
+  DESIGN_LUXURY,        // Analog im Stil klassischer Taucher-/Luxusuhren
+  DESIGN_DIGITAL,       // Digital hh:mm
+  DESIGN_STACKED,       // Digital hh / mm / ss übereinander
+  DESIGN_TIMESTAMP,     // Unix-Timestamp
+  DESIGN_COUNT
+};
+
+const char *designName(uint8_t d);
+
+// Touch-Buttons: 0..3 linke Seite (rund, N/O/S/W), 4..7 rechte Seite (Viertel ab 12 Uhr)
+static constexpr int BUTTON_COUNT = 8;
+static constexpr int BUTTON_LABEL_MAX = 12;
+static constexpr int BUTTON_URL_MAX = 300;
+
+struct ButtonCfg {
+  String   label;
+  String   url;          // leer = nicht belegt
+  uint32_t color = 0;
+  bool     post = false; // false = GET, true = POST
+};
+
+const char *buttonPosName(int i);   // z. B. "Links oben (N)"
+ButtonCfg defaultButton(int i);
+
 struct Settings {
-  String wifiSsid;
-  String wifiPass;
-  Theme  theme;
+  String    wifiSsid;
+  String    wifiPass;
+  Theme     theme;
+  uint8_t   design = DESIGN_CLASSIC;
+  ButtonCfg buttons[BUTTON_COUNT];
 };
 
 namespace settings {
   void load(Settings &s);
   void saveWifi(const String &ssid, const String &pass);
   void saveTheme(const Theme &t);
+  void saveDesign(uint8_t d);
+  void saveButton(int i, const ButtonCfg &b);
   void clearAll();
 }
