@@ -1,7 +1,7 @@
 #include "settings.h"
 #include <Preferences.h>
 
-static const char *NS = "runduhr";
+static const char *NS = "runduhr";  // alter Name bleibt, damit gespeicherte Einstellungen erhalten bleiben
 
 const char *designName(uint8_t d) {
   switch (d) {

@@ -24,7 +24,7 @@ static String htmlEscape(const String &in) {
 
 static const char PAGE_HEAD[] PROGMEM = R"HTML(<!doctype html><html lang="de"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>RundUhr</title><style>
+<title>Smart-Klokje</title><style>
 body{font-family:system-ui,sans-serif;background:#111;color:#eee;margin:0;padding:16px}
 main{max-width:420px;margin:auto}h1{font-size:1.4em}a{color:#ff6060}
 label{display:block;margin:14px 0 4px}input,select,button{width:100%;box-sizing:border-box;
@@ -186,7 +186,7 @@ void NetManager::handleRoot() {
   if (captiveRedirect()) return;
   if (_mode == Mode::Portal) { handleWifiForm(); return; }
 
-  String b = "<h1>RundUhr</h1><div class=box>";
+  String b = "<h1>Smart-Klokje</h1><div class=box>";
   b += "WLAN: <b>" + htmlEscape(_s.wifiSsid) + "</b><br>";
   b += "IP: " + WiFi.localIP().toString() + "<br>";
   b += "Signal: " + String(WiFi.RSSI()) + " dBm<br>";

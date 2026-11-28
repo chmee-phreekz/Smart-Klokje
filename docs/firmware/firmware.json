@@ -2,9 +2,9 @@
   "chip": "ESP32-C3",
   "releases": [
     {
-      "name": "RundUhr v2 (6 Designs, Swipe-Buttons)",
-      "full": "RundUhr-v2-full.bin",
-      "app": "RundUhr-v2-app.bin"
+      "name": "Smart-Klokje v2 (6 Designs, Swipe-Buttons)",
+      "full": "Smart-Klokje-v2-full.bin",
+      "app": "Smart-Klokje-v2-app.bin"
     },
     {
       "name": "RundUhr v1",

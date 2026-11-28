@@ -27,7 +27,7 @@ int sendButtonRequest(const ButtonCfg &b, String &text) {
   http.setTimeout(HTTP_TIMEOUT_MS);
   http.setConnectTimeout(HTTP_TIMEOUT_MS);
   http.setFollowRedirects(HTTPC_STRICT_FOLLOW_REDIRECTS);
-  http.setUserAgent("RundUhr");
+  http.setUserAgent("Smart-Klokje");
 
   int code;
   if (b.post) {

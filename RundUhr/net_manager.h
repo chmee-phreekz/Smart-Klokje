@@ -25,8 +25,8 @@ public:
   // true, wenn über die Webseite Design/Farben geändert wurden (setzt das Flag zurück)
   bool takeDisplayChanged() { bool c = _displayChanged; _displayChanged = false; return c; }
 
-  static constexpr const char *AP_SSID   = "RundUhr-Setup";
-  static constexpr const char *HOSTNAME  = "runduhr";
+  static constexpr const char *AP_SSID   = "Smart-Klokje-Setup";
+  static constexpr const char *HOSTNAME  = "smart-klokje";
   static constexpr uint32_t CONNECT_TIMEOUT_MS = 20000;   // 20 s
   static constexpr uint32_t PORTAL_IDLE_MS     = 300000;  // 5 min ohne Besucher -> Neustart/neuer Versuch
 

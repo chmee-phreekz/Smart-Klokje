@@ -1,16 +1,16 @@
 /*
-  RundUhr – Baustufe 2: 6 Designs, Swipe-Buttons mit URLs
+  Smart-Klokje – Baustufe 2: 6 Designs, Swipe-Buttons mit URLs
   Board: ESP32-2424S012C-I (ESP32-C3, 1,28" rundes GC9A01-Display 240x240, CST816S-Touch)
 
   - Zeit per NTP, Zeitzone Europa/Berlin (Sommer-/Winterzeit automatisch)
   - WLAN-Zugangsdaten werden dauerhaft gespeichert (Preferences/NVS)
-  - Klappt die Verbindung nicht, öffnet die Uhr den Access Point "RundUhr-Setup"
+  - Klappt die Verbindung nicht, öffnet die Uhr den Access Point "Smart-Klokje-Setup"
     mit Einrichtungsseite (http://192.168.4.1)
-  - Design und Farben über die Webseite (http://runduhr.local/design)
+  - Design und Farben über die Webseite (http://smart-klokje.local/design)
   - Uhr: kurz tippen = IP-Adresse 5 s einblenden, 5 s halten = Setup-Portal
   - Nach rechts wischen: linke Seite mit 4 runden Buttons (N/O/S/W)
     Nach links wischen:  rechte Seite mit 4 Vierteln (ab 12 Uhr)
-    Tippen auf einen Button sendet dessen URL (http://runduhr.local/buttons)
+    Tippen auf einen Button sendet dessen URL (http://smart-klokje.local/buttons)
   - Zurück zur Uhr: in Gegenrichtung wischen oder 20 s nichts tun
 */
 #include "board.h"
@@ -180,7 +180,7 @@ static void render() {
 void setup() {
   Serial.begin(115200);
   delay(200);
-  Serial.println("\n[RundUhr] Start");
+  Serial.println("\n[Smart-Klokje] Start");
 
   settings::load(cfg);
 

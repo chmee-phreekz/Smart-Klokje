@@ -1,13 +1,13 @@
-# RundUhr Web-Flasher
+# Smart-Klokje Web-Flasher
 
-Eine statische Webseite, die die RundUhr-Firmware per **Web Serial** direkt aus dem Browser auf das ESP32-2424S012C-I (ESP32-C3) schreibt. Kein esptool, kein Python, keine Treiber.
+Eine statische Webseite, die die Smart-Klokje-Firmware per **Web Serial** direkt aus dem Browser auf das ESP32-2424S012C-I (ESP32-C3) schreibt. Kein esptool, kein Python, keine Treiber.
 
 ## Funktionen
 Die Seite führt in drei Schritten durch:
 
 1. **Board verbinden.** Eine Statusanzeige zeigt, ob die Verbindung steht: grau „Nicht verbunden“, gelb „Verbinde …“, grün „Verbunden mit ESP32-C3“ samt MAC-Adresse und Flash-Größe, rot bei Fehler, falschem Chip oder abgezogenem Kabel. Mit „Trennen“ startet das Board wieder normal.
 2. **Firmware wählen.**
-   - *Quelle:* die mitgelieferte RundUhr-Firmware oder eine **eigene .bin-Datei** von deinem Computer (Dateiauswahl oder per Drag & Drop).
+   - *Quelle:* die mitgelieferte Smart-Klokje-Firmware oder eine **eigene .bin-Datei** von deinem Computer (Dateiauswahl oder per Drag & Drop).
    - *Flash-Art:* **Full-Flash** (Bootloader + Partitionstabelle + App an `0x0`) oder **Nur App** (an `0x10000`).
    - Eigene Dateien werden geprüft: Full- oder App-Image, für welchen Chip gebaut. Die Flash-Art wird passend vorgewählt, und eine Kombination, nach der das Board nicht mehr starten würde (z. B. App-Image an `0x0`), wird gesperrt. Unter „Erweitert“ lässt sich eine Adresse erzwingen.
    - Optional Flash komplett löschen (löscht auch WLAN-Daten und Farben).
