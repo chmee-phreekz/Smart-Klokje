@@ -1,6 +1,8 @@
 /*
   Smart-Klokje (Version: version.h) – Baustufe 2: 6 Designs, Swipe-Buttons mit URLs
-  Board: ESP32-2424S012C-I (ESP32-C3, 1,28" rundes GC9A01-Display 240x240, CST816S-Touch)
+  Geräte (Auswahl über board.h / platformio.ini):
+    - ESP32-2424S012C-I (ESP32-C3, 1,28" rundes GC9A01-Display 240x240, CST816S-Touch)
+    - Waveshare ESP32-S3-Touch-LCD-1.85C (ESP32-S3, 1,85" rundes ST77916-Display 360x360, CST816-Touch)
 
   - Zeit per NTP, Zeitzone über die Webseite wählbar (Standard Europa/Berlin)
   - WLAN-Zugangsdaten werden dauerhaft gespeichert (Preferences/NVS)
@@ -21,9 +23,8 @@
 #include "button_action.h"
 #include "version.h"
 
-static LGFX       tft;
 static Settings   cfg;
-static ClockFace  face(tft);
+static ClockFace  face;
 static NetManager net(cfg);
 
 static constexpr uint32_t FRAME_MS      = 40;    // ca. 25 Bilder/s -> gleitender Sekundenzeiger
@@ -31,7 +32,10 @@ static constexpr uint32_t INFO_SHOW_MS  = 5000;
 static constexpr uint32_t LONGPRESS_MS  = 5000;
 static constexpr uint32_t PAGE_IDLE_MS  = 20000;  // Button-Seite -> zurück zur Uhr
 static constexpr uint32_t STATUS_MS     = 1500;   // Rückmeldung nach Tippen
-// Schwellen für Wischen/Tippen kommen aus cfg.touch (Webseite /touch)
+// Schwellen für Wischen/Tippen kommen aus cfg.touch (Webseite /touch). Sie sind in Pixeln
+// des 240er-Displays angegeben und werden auf größeren Displays mit board::scale() umgerechnet.
+static int swipeMinPx() { return cfg.touch.swipeMin * board::scale(); }
+static int tapMaxPx()   { return cfg.touch.tapMax * board::scale(); }
 
 static uint32_t lastFrame = 0;
 static uint32_t infoUntil = 0;
@@ -80,11 +84,10 @@ static void onRelease(uint32_t now) {
   int dx = tlx - tsx, dy = tly - tsy;
   int adx = abs(dx), ady = abs(dy);
   uint32_t dur = touchLast - touchStart;
-  const TouchCfg &tc = cfg.touch;
   char logLine[80];
 
   // Wischen: genug waagerechte Strecke und eher waagerecht als senkrecht
-  if (adx >= tc.swipeMin && adx > ady) {
+  if (adx >= swipeMinPx() && adx > ady) {
     snprintf(logLine, sizeof(logLine), "Wischen %s  dx=%d dy=%d  %u ms", dx > 0 ? "nach rechts" : "nach links",
              dx, dy, (unsigned)dur);
     net.logTouch(logLine);
@@ -103,7 +106,7 @@ static void onRelease(uint32_t now) {
     return;
   }
 
-  if (adx > tc.tapMax || ady > tc.tapMax) {
+  if (adx > tapMaxPx() || ady > tapMaxPx()) {
     snprintf(logLine, sizeof(logLine), "ignoriert (zwischen Tippen und Wischen)  dx=%d dy=%d  %u ms", dx, dy,
              (unsigned)dur);
     net.logTouch(logLine);
@@ -127,7 +130,7 @@ static void onRelease(uint32_t now) {
 
 static void handleTouch() {
   int32_t x, y;
-  bool pressed = tft.getTouch(&x, &y);
+  bool pressed = board::getTouch(&x, &y);
   uint32_t now = millis();
   if (pressed && !touchDown) {
     touchDown = true;
@@ -142,7 +145,7 @@ static void handleTouch() {
     tlx = x;
     tly = y;
     touchLast = now;
-    if (abs(tlx - tsx) > cfg.touch.tapMax || abs(tly - tsy) > cfg.touch.tapMax) pressedBtn = -1;
+    if (abs(tlx - tsx) > tapMaxPx() || abs(tly - tsy) > tapMaxPx()) pressedBtn = -1;
     if (page == 0 && !longPressHandled && now - touchStart > LONGPRESS_MS &&
         net.mode() != NetManager::Mode::Portal) {
       longPressHandled = true;
@@ -235,12 +238,13 @@ void setup() {
   Serial.begin(115200);
   delay(200);
   Serial.println("\n[Smart-Klokje] Start, Firmware v" FW_VERSION);
+  Serial.printf("[Smart-Klokje] Gerät: %s\n", board::NAME);
 
   settings::load(cfg);
 
-  tft.init();
-  tft.setRotation(cfg.rotation);   // dreht auch die Touch-Koordinaten mit
-  tft.setBrightness(200);
+  board::begin();
+  board::setRotation(cfg.rotation);   // dreht auch die Touch-Koordinaten mit
+  board::setBrightness(200);
   face.setTheme(cfg.theme);
   face.setDesign(cfg.design);
   face.begin();
@@ -253,7 +257,7 @@ void setup() {
 void loop() {
   net.loop();
   if (net.takeDisplayChanged()) {
-    if (tft.getRotation() != cfg.rotation) tft.setRotation(cfg.rotation);
+    if (board::rotation() != cfg.rotation) board::setRotation(cfg.rotation);
     face.setTheme(cfg.theme);
     face.setDesign(cfg.design);
   }

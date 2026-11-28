@@ -3,6 +3,7 @@
 #include <time.h>
 #include "button_action.h"
 #include "version.h"
+#include "board.h"
 #include <Update.h>
 #include <esp_ota_ops.h>
 
@@ -243,7 +244,8 @@ void NetManager::handleRoot() {
   b += "<dt>WLAN</dt><dd>" + htmlEscape(_s.wifiSsid) + "</dd>";
   b += "<dt>Signal</dt><dd>" + String(rssi) + " dBm (" + q + ")</dd>";
   b += "<dt>Adresse</dt><dd>" + WiFi.localIP().toString() + " · " + htmlEscape(_s.hostname) + ".local</dd>";
-  b += "<dt>Firmware</dt><dd>v" FW_VERSION "</dd></dl></div>";
+  b += "<dt>Firmware</dt><dd>v" FW_VERSION "</dd>";
+  b += "<dt>Gerät</dt><dd>" + htmlEscape(board::NAME) + "</dd></dl></div>";
   b += "<div class=tiles>"
        "<a href=/design>Design &amp; Farben<small>Zifferblatt, Farben, Drehung</small></a>"
        "<a href=/buttons>Buttons<small>8 URLs zum Antippen</small></a>"
@@ -582,6 +584,15 @@ void NetManager::handleUpdateUpload() {
         const uint8_t *d = up.buf;
         if (d[0] != 0xE9 || d[32] != 0x32 || d[33] != 0x54 || d[34] != 0xCD || d[35] != 0xAB) {
           _otaError = "Keine App-Firmware. Bitte die Datei ...-app.bin verwenden, nicht die -full.bin.";
+          Update.abort();
+          break;
+        }
+        // Chip-Kennung im Image-Kopf (Byte 12/13) muss zum Gerät passen,
+        // sonst wurde die Datei für ein anderes Board gebaut.
+        uint16_t chip = d[12] | (d[13] << 8);
+        if (chip != CONFIG_IDF_FIRMWARE_CHIP_ID) {
+          _otaError = String("Diese Datei ist für ein anderes Gerät. Bitte die Datei mit ") + board::FW_TAG +
+                      " im Namen verwenden.";
           Update.abort();
           break;
         }
