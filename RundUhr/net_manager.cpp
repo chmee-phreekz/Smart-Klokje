@@ -2,6 +2,9 @@
 #include <ESPmDNS.h>
 #include <time.h>
 #include "button_action.h"
+#include "version.h"
+#include <Update.h>
+#include <esp_ota_ops.h>
 
 
 static String htmlEscape(const String &in) {
@@ -35,7 +38,8 @@ input[type=color]{padding:2px;height:40px}.row{display:flex;gap:8px;align-items:
 .sw{display:inline-block;width:14px;height:14px;border-radius:50%;vertical-align:middle;margin-right:6px}
 button.sec{background:#444;margin-top:8px}
 </style></head><body><main>)HTML";
-static const char PAGE_TAIL[] PROGMEM = "</main></body></html>";
+static const char PAGE_TAIL[] PROGMEM =
+    "<p><small>Smart-Klokje v" FW_VERSION "</small></p></main></body></html>";
 
 static String page(const String &body) {
   String s = FPSTR(PAGE_HEAD);
@@ -167,6 +171,8 @@ void NetManager::registerRoutes() {
   _server.on("/buttons", HTTP_POST, [this] { handleButtonsSave(); });
   _server.on("/zeit", HTTP_GET, [this] { handleTimeForm(); });
   _server.on("/zeit", HTTP_POST, [this] { handleTimeSave(); });
+  _server.on("/update", HTTP_GET, [this] { handleUpdateForm(); });
+  _server.on("/update", HTTP_POST, [this] { handleUpdateDone(); }, [this] { handleUpdateUpload(); });
   _server.on("/test", HTTP_GET, [this] { handleButtonTest(); });
   _server.onNotFound([this] { handleNotFound(); });
 }
@@ -187,6 +193,7 @@ void NetManager::handleRoot() {
   if (_mode == Mode::Portal) { handleWifiForm(); return; }
 
   String b = "<h1>Smart-Klokje</h1><div class=box>";
+  b += "Firmware: <b>v" FW_VERSION "</b><br>";
   b += "WLAN: <b>" + htmlEscape(_s.wifiSsid) + "</b><br>";
   b += "IP: " + WiFi.localIP().toString() + "<br>";
   b += "Signal: " + String(WiFi.RSSI()) + " dBm<br>";
@@ -201,6 +208,7 @@ void NetManager::handleRoot() {
   b += "<p><a href=/design>Design &amp; Farben</a></p>";
   b += "<p><a href=/buttons>Buttons &amp; URLs</a></p>";
   b += "<p><a href=/zeit>Zeitzone</a></p>";
+  b += "<p><a href=/update>Firmware-Update</a></p>";
   b += "<p><a href=/wifi>WLAN ändern</a></p>";
   _server.send(200, "text/html; charset=utf-8", page(b));
 }
@@ -249,7 +257,7 @@ void NetManager::handleNotFound() {
 // --------------------------- Design & Farben ------------------------------
 
 static const char NAV[] PROGMEM =
-    "<nav><a href=/>Status</a><a href=/design>Design</a><a href=/buttons>Buttons</a><a href=/zeit>Zeitzone</a></nav>";
+    "<nav><a href=/>Status</a><a href=/design>Design</a><a href=/buttons>Buttons</a><a href=/zeit>Zeitzone</a><a href=/update>Update</a></nav>";
 
 struct ColorField { const char *name; const char *label; uint32_t Theme::*field; };
 static const ColorField COLOR_FIELDS[] = {
@@ -441,4 +449,98 @@ void NetManager::handleTimeSave() {
   Serial.printf("[Zeit] Zeitzone: %s\n", tz.c_str());
   _server.sendHeader("Location", "/zeit", true);
   _server.send(303, "text/plain", "");
+}
+
+// --------------------------- OTA-Update -----------------------------------
+// Standard-Partitionstabelle: zwei App-Bereiche (app0/app1, je 1,25 MB). Das neue
+// Image wird in den gerade nicht laufenden Bereich geschrieben und erst nach
+// erfolgreicher Prüfung aktiviert. Bei Abbruch bleibt die alte Firmware aktiv.
+
+void NetManager::handleUpdateForm() {
+  if (captiveRedirect()) return;
+  const esp_partition_t *run = esp_ota_get_running_partition();
+  String b = FPSTR(NAV);
+  b += "<h1>Firmware-Update</h1><div class=box>Installiert: <b>v" FW_VERSION "</b><br>"
+       "Läuft aus Bereich: " + String(run ? run->label : "?") + "</div>";
+  b += "<div class=box><label for=f>Neue Firmware (<b>…-app.bin</b>, nicht die -full.bin)</label>"
+       "<input id=f type=file accept=.bin><button id=go type=button onclick=up()>Hochladen &amp; installieren</button>"
+       "<p id=st></p></div>";
+  b += "<p><small>Die Uhr startet danach neu. WLAN, Farben, Buttons und Zeitzone bleiben erhalten. "
+       "Schlägt das Update fehl, läuft die bisherige Firmware weiter.</small></p>";
+  b += "<script>function up(){var f=document.getElementById('f').files[0],st=document.getElementById('st');"
+       "if(!f){st.textContent='Bitte zuerst eine Datei wählen.';return}"
+       "if(/full/i.test(f.name)&&!confirm('Das sieht nach der -full.bin aus. Trotzdem senden?'))return;"
+       "document.getElementById('go').disabled=true;var fd=new FormData();fd.append('fw',f,f.name);"
+       "var x=new XMLHttpRequest();x.open('POST','/update?size='+f.size);"
+       "x.upload.onprogress=function(e){if(e.lengthComputable)st.textContent='Übertrage … '+Math.round(e.loaded*100/e.total)+' %'};"
+       "x.onload=function(){st.innerHTML=x.responseText;if(x.status==200)setTimeout(function(){location.href='/'},15000)};"
+       "x.onerror=function(){st.textContent='Verbindung abgebrochen.';document.getElementById('go').disabled=false};"
+       "x.send(fd)}</script>";
+  _server.send(200, "text/html; charset=utf-8", page(b));
+}
+
+void NetManager::handleUpdateUpload() {
+  HTTPUpload &up = _server.upload();
+  switch (up.status) {
+    case UPLOAD_FILE_START:
+      _otaError = "";
+      _otaActive = true;
+      _otaPercent = -1;
+      _otaTotal = _server.hasArg("size") ? _server.arg("size").toInt() : 0;
+      if (_otaTotal) _otaPercent = 0;
+      if (_otaCb) _otaCb();
+      Serial.printf("[OTA] Start: %s (%u Bytes)\n", up.filename.c_str(), (unsigned)_otaTotal);
+      if (!Update.begin(UPDATE_SIZE_UNKNOWN, U_FLASH)) _otaError = Update.errorString();
+      break;
+
+    case UPLOAD_FILE_WRITE:
+      if (_otaError.length()) break;
+      // Erster Block: nur App-Images annehmen (App-Beschreibung bei Offset 32, Magic 0xABCD5432).
+      if (up.totalSize == up.currentSize && up.currentSize >= 36) {
+        const uint8_t *d = up.buf;
+        if (d[0] != 0xE9 || d[32] != 0x32 || d[33] != 0x54 || d[34] != 0xCD || d[35] != 0xAB) {
+          _otaError = "Keine App-Firmware. Bitte die Datei ...-app.bin verwenden, nicht die -full.bin.";
+          Update.abort();
+          break;
+        }
+      }
+      if (Update.write(up.buf, up.currentSize) != up.currentSize) {
+        _otaError = Update.errorString();
+        Update.abort();
+        break;
+      }
+      if (_otaTotal) {
+        int p = min(100, (int)((uint64_t)up.totalSize * 100 / _otaTotal));
+        if (p != _otaPercent) { _otaPercent = p; if (_otaCb) _otaCb(); }
+      }
+      break;
+
+    case UPLOAD_FILE_END:
+      if (_otaError.isEmpty() && !Update.end(true)) _otaError = Update.errorString();
+      Serial.printf("[OTA] Ende: %u Bytes, %s\n", (unsigned)up.totalSize,
+                    _otaError.isEmpty() ? "OK" : _otaError.c_str());
+      if (_otaError.length()) _otaActive = false;
+      break;
+
+    case UPLOAD_FILE_ABORTED:
+      Update.abort();
+      _otaError = "Übertragung abgebrochen.";
+      _otaActive = false;
+      break;
+  }
+}
+
+void NetManager::handleUpdateDone() {
+  if (_otaError.length() || !Update.isFinished()) {
+    _otaActive = false;
+    _server.send(500, "text/html; charset=utf-8",
+                 "<b>Update fehlgeschlagen:</b> " + htmlEscape(_otaError.length() ? _otaError : String("unvollständig")) +
+                 "<br>Die bisherige Firmware läuft weiter.");
+    return;
+  }
+  _server.send(200, "text/html; charset=utf-8",
+               "<b>Update erfolgreich.</b> Die Uhr startet neu, diese Seite lädt in 15 s neu.");
+  _otaPercent = 100;
+  _restartPending = true;
+  _restartAt = millis() + 1500;
 }

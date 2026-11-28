@@ -18,6 +18,13 @@ public:
   void startPortal();    // Setup-AP manuell öffnen
 
   Mode mode() const { return _mode; }
+
+  // OTA-Update über die Webseite: läuft gerade? Fortschritt in Prozent (-1 = unbekannt)
+  bool otaActive() const { return _otaActive; }
+  int  otaPercent() const { return _otaPercent; }
+  // Wird während des Uploads aufgerufen (der Webserver blockiert loop() so lange),
+  // damit das Display den Fortschritt zeigen kann.
+  void onOtaProgress(void (*cb)()) { _otaCb = cb; }
   bool timeSynced() const;
   String ip() const;
   const char *apName() const { return AP_SSID; }
@@ -47,6 +54,9 @@ private:
   void handleButtonTest();
   void handleTimeForm();
   void handleTimeSave();
+  void handleUpdateForm();
+  void handleUpdateUpload();
+  void handleUpdateDone();
   bool captiveRedirect();
 
   Settings &_s;
@@ -57,6 +67,11 @@ private:
   uint32_t _lastPortalActivity = 0;
   bool _serverStarted = false;
   bool _restartPending = false;
+  bool _otaActive = false;
+  int  _otaPercent = -1;
+  size_t _otaTotal = 0;      // erwartete Größe (vom Browser mitgeschickt), 0 = unbekannt
+  String _otaError;
+  void (*_otaCb)() = nullptr;
   bool _displayChanged = false;
   uint32_t _restartAt = 0;
   String _scanOptions;   // vorbereitete <option>-Liste der gefundenen Netze

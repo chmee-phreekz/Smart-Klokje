@@ -9,7 +9,7 @@ Firmware „Smart-Klokje“ (früher RundUhr) für das **ESP32-2424S012C-I** (ES
 | | |
 |---|---|
 | Projekt | Smart-Klokje: WLAN-Uhr mit rundem Touchdisplay, 6 Zifferblättern und 8 frei belegbaren URL-Buttons |
-| Stand | Baustufe 2 (v2.1) |
+| Stand | Baustufe 2, Firmware v2.10 (siehe `RundUhr/version.h`) |
 | Board | ESP32-2424S012C-I („1,28 Zoll ESP32 IPS Rundes Display ESP32-2424S012C-I“) |
 | Firmware | Arduino-Framework, gebaut mit PlatformIO (`espressif32@6.9.0` = Arduino-ESP32 2.0.17) |
 | Speicherbedarf v2 | ca. 1,13 MB Flash (86 % der App-Partition), ca. 45 KB RAM statisch + 115 KB Bildpuffer |
@@ -84,6 +84,8 @@ Mit PlatformIO werden alle Libraries über `platformio.ini` automatisch geladen.
 - Tippen auf einen Button sendet dessen URL per HTTP/HTTPS (GET oder POST). Die Mitte zeigt kurz „OK“ oder den Fehler.
 - Belegung unter `http://smart-klokje.local/buttons`: Beschriftung, Farbe, GET/POST und URL für alle 8 Buttons, mit Test-Knopf.
   Buttons ohne URL werden blass dargestellt. HTTPS-Zertifikate werden nicht geprüft.
+- **Firmware-Update über WLAN (OTA)** unter `http://smart-klokje.local/update`: die `…-app.bin` auswählen, hochladen, die Uhr installiert sie und startet neu. Einstellungen bleiben erhalten; schlägt es fehl, läuft die alte Firmware weiter. Die -full.bin wird abgelehnt.
+- Firmware-Version auf Statusseite und in der Fußzeile jeder Webseite
 - Gleitender Sekundenzeiger, flackerfrei über einen Bildpuffer
 - Uhrzeit per NTP, Zeitzone unter `http://smart-klokje.local/zeit` wählbar (20 Zonen zur Auswahl oder eigene POSIX-Angabe, Standard Europa/Berlin), Sommer-/Winterzeit automatisch
 - WLAN-Zugangsdaten werden dauerhaft im Flash gespeichert
@@ -115,6 +117,9 @@ Falls das Board nicht in den Upload-Modus geht: **Boot** gedrückt halten, kurz 
 | `button_action.*` | Sendet die URL eines Buttons (HTTP/HTTPS, GET/POST) |
 | `settings.*` | Speichert WLAN, Farben (`Theme`), Design und Buttons im Flash |
 | `net_manager.*` | WLAN, Setup-AP mit Captive Portal, Webserver mit allen Seiten |
+
+## Versionsnummer
+Die Firmware-Version steht in `RundUhr/version.h` (`FW_VERSION`) und wird mit **jedem Pull Request um 1 erhöht** (2.10 → 2.11 → 2.12 …). Eine neue Baustufe bekommt eine neue Hauptversion (3.0). Die Firmware-Dateien in `firmware/` tragen dieselbe Nummer. Angezeigt wird die Version auf der Statusseite, in der Fußzeile jeder Webseite, beim WLAN-Verbindungsaufbau auf dem Display und in der seriellen Ausgabe.
 
 ## Hinweise
 - Der Quellordner heißt weiterhin `RundUhr/` (die Arduino IDE verlangt, dass Ordner und `.ino` gleich heißen); die gespeicherten Einstellungen von v1 bleiben beim Update erhalten.
