@@ -29,4 +29,4 @@ Komplett flashen (z. B. bei neuem Board):
 
 **Wichtig nach einem Update über WLAN:** Die Uhr läuft dann eventuell aus dem zweiten App-Bereich (`app1`). Ein späteres USB-Update nur mit der App-Datei an `0x10000` würde dann ignoriert. Per USB deshalb die **-full.bin** an `0x0` flashen; sie setzt auch die Auswahl des App-Bereichs zurück. Einstellungen bleiben dabei erhalten.
 
-Alternativ im Browser mit dem Smart-Klokje Web-Flasher im Ordner `docs/` (siehe `docs/README.md`).
+Alternativ im Browser mit dem allgemeinen ESP Web-Flasher im Ordner `docs/` (siehe `docs/README.md`): Datei aus diesem Ordner wählen, `…-full.bin` per Full-Flash, `…-app.bin` per App-Flash.
