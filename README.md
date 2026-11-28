@@ -1,6 +1,6 @@
-# Smart-Klokje v2.11
+# Smart-Klokje v2.12
 
-**Aktuelle Version: v2.11** · Baustufe 2: 6 Designs, Swipe-Buttons, OTA-Update
+**Aktuelle Version: v2.12** · Baustufe 2: 6 Designs, Swipe-Buttons, OTA-Update
 
 Firmware „Smart-Klokje“ (früher RundUhr) für das **ESP32-2424S012C-I** (ESP32-C3, 1,28" rundes GC9A01-Display 240×240, CST816S-Touch).
 
@@ -11,7 +11,7 @@ Firmware „Smart-Klokje“ (früher RundUhr) für das **ESP32-2424S012C-I** (ES
 | | |
 |---|---|
 | Projekt | Smart-Klokje: WLAN-Uhr mit rundem Touchdisplay, 6 Zifferblättern und 8 frei belegbaren URL-Buttons |
-| Stand | Baustufe 2, Firmware v2.11 (siehe `RundUhr/version.h`) |
+| Stand | Baustufe 2, Firmware v2.12 (siehe `RundUhr/version.h`) |
 | Board | ESP32-2424S012C-I („1,28 Zoll ESP32 IPS Rundes Display ESP32-2424S012C-I“) |
 | Firmware | Arduino-Framework, gebaut mit PlatformIO (`espressif32@6.9.0` = Arduino-ESP32 2.0.17) |
 | Speicherbedarf v2 | ca. 1,13 MB Flash (86 % der App-Partition), ca. 45 KB RAM statisch + 115 KB Bildpuffer |

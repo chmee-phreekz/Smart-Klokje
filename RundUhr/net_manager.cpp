@@ -496,7 +496,14 @@ void NetManager::handleUpdateUpload() {
     case UPLOAD_FILE_WRITE:
       if (_otaError.length()) break;
       // Erster Block: nur App-Images annehmen (App-Beschreibung bei Offset 32, Magic 0xABCD5432).
-      if (up.totalSize == up.currentSize && up.currentSize >= 36) {
+      // Hinweis: Der WebServer zählt totalSize erst NACH diesem Aufruf hoch, beim ersten
+      // Block ist totalSize also noch 0.
+      if (up.totalSize == 0) {
+        if (up.currentSize < 36) {
+          _otaError = "Datei zu klein.";
+          Update.abort();
+          break;
+        }
         const uint8_t *d = up.buf;
         if (d[0] != 0xE9 || d[32] != 0x32 || d[33] != 0x54 || d[34] != 0xCD || d[35] != 0xAB) {
           _otaError = "Keine App-Firmware. Bitte die Datei ...-app.bin verwenden, nicht die -full.bin.";
@@ -510,7 +517,7 @@ void NetManager::handleUpdateUpload() {
         break;
       }
       if (_otaTotal) {
-        int p = min(100, (int)((uint64_t)up.totalSize * 100 / _otaTotal));
+        int p = min(100, (int)((uint64_t)(up.totalSize + up.currentSize) * 100 / _otaTotal));
         if (p != _otaPercent) { _otaPercent = p; if (_otaCb) _otaCb(); }
       }
       break;
