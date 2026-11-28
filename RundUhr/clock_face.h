@@ -3,18 +3,29 @@
 #include "settings.h"
 #include <time.h>
 
-// Zeichnet das Zifferblatt in einen Off-Screen-Puffer (Sprite) und
-// schiebt ihn als Ganzes aufs Display -> flackerfrei.
+// Zeichnet Zifferblatt und Button-Seiten in einen Off-Screen-Puffer (Sprite)
+// und schiebt ihn als Ganzes aufs Display -> flackerfrei.
 class ClockFace {
 public:
   explicit ClockFace(LGFX &tft) : _tft(tft), _canvas(&tft) {}
 
   bool begin();
   void setTheme(const Theme &t) { _theme = t; }
+  void setDesign(uint8_t d) { _design = d < DESIGN_COUNT ? d : DESIGN_CLASSIC; }
 
-  // Uhr zeichnen. ms = Millisekunden innerhalb der Sekunde (für gleitenden Sekundenzeiger).
-  // info: optionale Statuszeile unten im Zifferblatt (leer = keine).
-  void drawClock(const tm &t, int ms, const String &info);
+  // Uhr im eingestellten Design zeichnen.
+  // ms = Millisekunden innerhalb der Sekunde (für gleitenden Sekundenzeiger).
+  // info: optionale Statuszeile (leer = keine).
+  void drawClock(const tm &t, time_t epoch, int ms, const String &info);
+
+  // Button-Seiten. pressed = gedrückter Button (-1 = keiner),
+  // status/statusColor = Rückmeldung in der Mitte (leer = Uhrzeit).
+  // left = true: runde Buttons N/O/S/W (Index 0..3), sonst Viertel (Index 4..7).
+  void drawButtons(bool left, const ButtonCfg *buttons, int pressed, const tm &t,
+                   const String &status, uint32_t statusColor);
+
+  // Liefert den Button-Index (0..7) unter (x, y) oder -1.
+  static int hitTest(bool left, int x, int y);
 
   // Vollbild-Meldung (z. B. "Verbinde mit WLAN …", Setup-Hinweise).
   void drawMessage(const String &title, const String &l1 = "", const String &l2 = "",
@@ -23,9 +34,19 @@ public:
 private:
   void push();
   void hand(float angleDeg, float len, float tail, float wBase, float wTip, uint32_t color);
+  void fitText(const String &s, int x, int y, int maxW, const lgfx::IFont *font, uint32_t color);
+  void infoLine(const String &info, int y);
+
+  void drawClassic(const tm &t, int ms, const String &info);
+  void drawModern(const tm &t, int ms, const String &info);
+  void drawLuxury(const tm &t, int ms, const String &info);
+  void drawDigital(const tm &t, int ms, const String &info);
+  void drawStacked(const tm &t, const String &info);
+  void drawTimestamp(const tm &t, time_t epoch, const String &info);
 
   LGFX &_tft;
   LGFX_Sprite _canvas;
   Theme _theme;
+  uint8_t _design = DESIGN_CLASSIC;
   bool _useCanvas = false;
 };

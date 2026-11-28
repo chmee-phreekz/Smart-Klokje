@@ -1,6 +1,7 @@
 #include "net_manager.h"
 #include <ESPmDNS.h>
 #include <time.h>
+#include "button_action.h"
 
 // Zeitzone Europa/Berlin inkl. Sommerzeit-Regel
 static const char *TZ_BERLIN = "CET-1CEST,M3.5.0,M10.5.0/3";
@@ -23,13 +24,18 @@ static String htmlEscape(const String &in) {
 
 static const char PAGE_HEAD[] PROGMEM = R"HTML(<!doctype html><html lang="de"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>RundUhr</title><style>
+<title>Smart-Klokje</title><style>
 body{font-family:system-ui,sans-serif;background:#111;color:#eee;margin:0;padding:16px}
 main{max-width:420px;margin:auto}h1{font-size:1.4em}a{color:#ff6060}
 label{display:block;margin:14px 0 4px}input,select,button{width:100%;box-sizing:border-box;
 padding:10px;font-size:1em;border-radius:8px;border:1px solid #444;background:#222;color:#eee}
 button{background:#d33;border:0;margin-top:20px;font-weight:600}.box{background:#1c1c1c;
 padding:12px 16px;border-radius:10px;margin:12px 0}small{color:#999}
+input[type=color]{padding:2px;height:40px}.row{display:flex;gap:8px;align-items:center}
+.row>*{flex:1}.radio{display:flex;gap:10px;align-items:center;margin:8px 0}
+.radio input{width:auto}h2{font-size:1.1em;margin:0 0 4px}nav a{margin-right:14px}
+.sw{display:inline-block;width:14px;height:14px;border-radius:50%;vertical-align:middle;margin-right:6px}
+button.sec{background:#444;margin-top:8px}
 </style></head><body><main>)HTML";
 static const char PAGE_TAIL[] PROGMEM = "</main></body></html>";
 
@@ -157,7 +163,11 @@ void NetManager::registerRoutes() {
     _server.sendHeader("Location", "/wifi", true);
     _server.send(302, "text/plain", "");
   });
-  // Baustufe 2: hier z. B. _server.on("/farben", ...) ergänzen
+  _server.on("/design", HTTP_GET, [this] { handleDesignForm(); });
+  _server.on("/design", HTTP_POST, [this] { handleDesignSave(); });
+  _server.on("/buttons", HTTP_GET, [this] { handleButtonsForm(); });
+  _server.on("/buttons", HTTP_POST, [this] { handleButtonsSave(); });
+  _server.on("/test", HTTP_GET, [this] { handleButtonTest(); });
   _server.onNotFound([this] { handleNotFound(); });
 }
 
@@ -176,7 +186,7 @@ void NetManager::handleRoot() {
   if (captiveRedirect()) return;
   if (_mode == Mode::Portal) { handleWifiForm(); return; }
 
-  String b = "<h1>RundUhr</h1><div class=box>";
+  String b = "<h1>Smart-Klokje</h1><div class=box>";
   b += "WLAN: <b>" + htmlEscape(_s.wifiSsid) + "</b><br>";
   b += "IP: " + WiFi.localIP().toString() + "<br>";
   b += "Signal: " + String(WiFi.RSSI()) + " dBm<br>";
@@ -186,8 +196,10 @@ void NetManager::handleRoot() {
   char buf[32];
   strftime(buf, sizeof(buf), "%d.%m.%Y %H:%M:%S", &lt);
   b += "Uhrzeit: " + String(timeSynced() ? buf : "noch nicht synchronisiert") + "</div>";
-  b += "<p><a href=\"/wifi\">WLAN ändern</a></p>";
-  b += "<p><small>Farbauswahl folgt in Baustufe 2.</small></p>";
+  b += "<div class=box>Design: <b>" + String(designName(_s.design)) + "</b></div>";
+  b += "<p><a href=/design>Design &amp; Farben</a></p>";
+  b += "<p><a href=/buttons>Buttons &amp; URLs</a></p>";
+  b += "<p><a href=/wifi>WLAN ändern</a></p>";
   _server.send(200, "text/html; charset=utf-8", page(b));
 }
 
@@ -230,4 +242,139 @@ void NetManager::handleWifiSave() {
 void NetManager::handleNotFound() {
   if (captiveRedirect()) return;
   _server.send(404, "text/plain", "Nicht gefunden");
+}
+
+// --------------------------- Design & Farben ------------------------------
+
+static const char NAV[] PROGMEM =
+    "<nav><a href=/>Status</a><a href=/design>Design</a><a href=/buttons>Buttons</a></nav>";
+
+struct ColorField { const char *name; const char *label; uint32_t Theme::*field; };
+static const ColorField COLOR_FIELDS[] = {
+  {"bg",  "Hintergrund",                    &Theme::background},
+  {"rg",  "Ring / Lünette",                 &Theme::ring},
+  {"tk",  "Minutenstriche, Nebentexte",     &Theme::ticks},
+  {"th",  "Stunden-Indizes",                &Theme::ticksHour},
+  {"nu",  "Ziffern / Datum",                &Theme::numbers},
+  {"hh",  "Stundenzeiger / Stunden",        &Theme::hourHand},
+  {"mh",  "Minutenzeiger / Minuten",        &Theme::minuteHand},
+  {"sh",  "Sekundenzeiger / Sekunden",      &Theme::secondHand},
+  {"ce",  "Mittelpunkt / Akzent",           &Theme::center},
+};
+
+static String hexColor(uint32_t c) {
+  char b[8];
+  snprintf(b, sizeof(b), "#%06X", (unsigned)(c & 0xFFFFFF));
+  return String(b);
+}
+
+static bool parseColor(const String &s, uint32_t &out) {
+  if (s.length() != 7 || s[0] != '#') return false;
+  char *end;
+  uint32_t v = strtoul(s.c_str() + 1, &end, 16);
+  if (*end) return false;
+  out = v;
+  return true;
+}
+
+void NetManager::handleDesignForm() {
+  if (captiveRedirect()) return;
+  String b = FPSTR(NAV);
+  b += "<h1>Design &amp; Farben</h1><form method=post action=/design><div class=box><h2>Zifferblatt</h2>";
+  for (uint8_t d = 0; d < DESIGN_COUNT; d++) {
+    b += "<label class=radio><input type=radio name=design value=" + String(d) +
+         (d == _s.design ? " checked" : "") + "> " + designName(d) + "</label>";
+  }
+  b += "</div><div class=box><h2>Farben</h2><small>Gelten für alle Designs.</small>";
+  for (auto &f : COLOR_FIELDS) {
+    b += "<div class=row><span>" + String(f.label) + "</span><input type=color name=" + f.name +
+         " value=\"" + hexColor(_s.theme.*(f.field)) + "\"></div>";
+  }
+  b += "</div><button type=submit>Speichern</button>";
+  b += "<button class=sec type=submit name=reset value=1>Standardfarben</button></form>";
+  _server.send(200, "text/html; charset=utf-8", page(b));
+}
+
+void NetManager::handleDesignSave() {
+  if (_server.hasArg("design")) {
+    int d = _server.arg("design").toInt();
+    if (d >= 0 && d < DESIGN_COUNT && d != _s.design) {
+      _s.design = d;
+      settings::saveDesign(_s.design);
+    }
+  }
+  if (_server.hasArg("reset")) {
+    _s.theme = Theme();
+  } else {
+    for (auto &f : COLOR_FIELDS) {
+      uint32_t c;
+      if (parseColor(_server.arg(f.name), c)) _s.theme.*(f.field) = c;
+    }
+  }
+  settings::saveTheme(_s.theme);
+  _displayChanged = true;
+  _server.sendHeader("Location", "/design", true);
+  _server.send(303, "text/plain", "");
+}
+
+// --------------------------- Buttons --------------------------------------
+
+void NetManager::handleButtonsForm() {
+  if (captiveRedirect()) return;
+  String b = FPSTR(NAV);
+  b += "<h1>Buttons &amp; URLs</h1><p><small>Auf der Uhr nach rechts wischen: linke Seite mit "
+       "4 runden Buttons. Nach links wischen: rechte Seite mit 4 Vierteln. "
+       "Tippen sendet die URL. Leere URL = Button ohne Funktion (blass).</small></p>";
+  b += "<form method=post action=/buttons>";
+  for (int i = 0; i < BUTTON_COUNT; i++) {
+    const ButtonCfg &c = _s.buttons[i];
+    String n = String(i);
+    if (i == 0) b += "<h2>Linke Seite (rund)</h2>";
+    if (i == 4) b += "<h2>Rechte Seite (Viertel)</h2>";
+    b += "<div class=box><b><span class=sw style=\"background:" + hexColor(c.color) + "\"></span>Taste " +
+         String(i + 1) + ": " + buttonPosName(i) + "</b>";
+    b += "<div class=row><input name=l" + n + " maxlength=" + String(BUTTON_LABEL_MAX) +
+         " placeholder=Beschriftung value=\"" + htmlEscape(c.label) + "\">";
+    b += "<input type=color name=c" + n + " value=\"" + hexColor(c.color) + "\" style=\"flex:0 0 60px\">";
+    b += "<select name=m" + n + " style=\"flex:0 0 90px\"><option value=0" + (c.post ? "" : " selected") +
+         ">GET</option><option value=1" + (c.post ? " selected" : "") + ">POST</option></select></div>";
+    b += "<label>URL</label><input name=u" + n + " type=url maxlength=" + String(BUTTON_URL_MAX) +
+         " placeholder=\"http://192.168.1.50/relay/0?turn=toggle\" value=\"" + htmlEscape(c.url) + "\">";
+    b += "<button class=sec type=button onclick=\"t(" + n + ",this)\">Testen (gespeicherte URL)</button></div>";
+  }
+  b += "<button type=submit>Speichern</button></form>";
+  b += "<script>function t(i,el){el.textContent='sende ...';fetch('/test?i='+i).then(r=>r.text())"
+       ".then(x=>el.textContent='Ergebnis: '+x).catch(e=>el.textContent='Fehler: '+e)}</script>";
+  _server.send(200, "text/html; charset=utf-8", page(b));
+}
+
+void NetManager::handleButtonsSave() {
+  for (int i = 0; i < BUTTON_COUNT; i++) {
+    String n = String(i);
+    if (!_server.hasArg("u" + n)) continue;
+    ButtonCfg c = _s.buttons[i];
+    String label = _server.arg("l" + n);
+    label.trim();
+    if (label.length() > BUTTON_LABEL_MAX) label = label.substring(0, BUTTON_LABEL_MAX);
+    String url = _server.arg("u" + n);
+    url.trim();
+    if (url.length() > BUTTON_URL_MAX) url = url.substring(0, BUTTON_URL_MAX);
+    uint32_t col;
+    if (parseColor(_server.arg("c" + n), col)) c.color = col;
+    c.label = label;
+    c.url = url;
+    c.post = _server.arg("m" + n) == "1";
+    _s.buttons[i] = c;
+    settings::saveButton(i, c);
+  }
+  _server.sendHeader("Location", "/buttons", true);
+  _server.send(303, "text/plain", "");
+}
+
+void NetManager::handleButtonTest() {
+  int i = _server.arg("i").toInt();
+  if (i < 0 || i >= BUTTON_COUNT) { _server.send(400, "text/plain", "ungueltig"); return; }
+  String text;
+  int code = sendButtonRequest(_s.buttons[i], text);
+  _server.send(200, "text/plain; charset=utf-8", text + (code > 0 ? "" : " (" + String(code) + ")"));
 }

@@ -1,4 +1,4 @@
-// RundUhr Web-Flasher: flasht .bin-Images per Web Serial mit esptool-js.
+// Smart-Klokje Web-Flasher: flasht .bin-Images per Web Serial mit esptool-js.
 import { ESPLoader, Transport } from "./vendor/esptool-js-0.7.1.js";
 
 const $ = (id) => document.getElementById(id);

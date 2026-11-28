@@ -6,8 +6,7 @@
 #include "settings.h"
 
 // Verwaltet WLAN-Verbindung, Setup-Access-Point (Captive Portal) und Webserver.
-// Der Webserver läuft in beiden Modi, damit in Baustufe 2 die Farbseite
-// einfach als weitere Route ergänzt werden kann (siehe registerRoutes()).
+// Der Webserver läuft in beiden Modi. Seiten: Status, WLAN, Design & Farben, Buttons.
 class NetManager {
 public:
   enum class Mode { Connecting, Connected, Portal };
@@ -23,8 +22,11 @@ public:
   String ip() const;
   const char *apName() const { return AP_SSID; }
 
-  static constexpr const char *AP_SSID   = "RundUhr-Setup";
-  static constexpr const char *HOSTNAME  = "runduhr";
+  // true, wenn über die Webseite Design/Farben geändert wurden (setzt das Flag zurück)
+  bool takeDisplayChanged() { bool c = _displayChanged; _displayChanged = false; return c; }
+
+  static constexpr const char *AP_SSID   = "Smart-Klokje-Setup";
+  static constexpr const char *HOSTNAME  = "smart-klokje";
   static constexpr uint32_t CONNECT_TIMEOUT_MS = 20000;   // 20 s
   static constexpr uint32_t PORTAL_IDLE_MS     = 300000;  // 5 min ohne Besucher -> Neustart/neuer Versuch
 
@@ -38,6 +40,11 @@ private:
   void handleWifiForm();
   void handleWifiSave();
   void handleNotFound();
+  void handleDesignForm();
+  void handleDesignSave();
+  void handleButtonsForm();
+  void handleButtonsSave();
+  void handleButtonTest();
   bool captiveRedirect();
 
   Settings &_s;
@@ -48,6 +55,7 @@ private:
   uint32_t _lastPortalActivity = 0;
   bool _serverStarted = false;
   bool _restartPending = false;
+  bool _displayChanged = false;
   uint32_t _restartAt = 0;
   String _scanOptions;   // vorbereitete <option>-Liste der gefundenen Netze
 };
