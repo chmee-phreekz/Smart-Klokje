@@ -15,4 +15,4 @@ Nur die App aktualisieren:
 
     esptool.py --chip esp32c3 write_flash 0x10000 RundUhr-v1-app.bin
 
-Alternativ im Browser mit dem ESP Web Flasher (`RundUhr-v1-full.bin` an Adresse 0).
+Alternativ im Browser mit dem RundUhr Web-Flasher im Ordner `docs/` (siehe `docs/README.md`).

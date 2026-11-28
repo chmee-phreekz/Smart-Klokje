@@ -1,0 +1,19 @@
+{
+  "chip": "ESP32-C3",
+  "images": [
+    {
+      "id": "runduhr-v1-full",
+      "name": "RundUhr v1 – komplett",
+      "hint": "Bootloader, Partitionstabelle und App. Empfohlen für ein neues Board.",
+      "file": "RundUhr-v1-full.bin",
+      "address": "0x0"
+    },
+    {
+      "id": "runduhr-v1-app",
+      "name": "RundUhr v1 – nur App",
+      "hint": "Schnelles Update, wenn RundUhr schon einmal komplett geflasht wurde.",
+      "file": "RundUhr-v1-app.bin",
+      "address": "0x10000"
+    }
+  ]
+}
