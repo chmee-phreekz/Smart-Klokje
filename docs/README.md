@@ -3,11 +3,15 @@
 Eine statische Webseite, die die RundUhr-Firmware per **Web Serial** direkt aus dem Browser auf das ESP32-2424S012C-I (ESP32-C3) schreibt. Kein esptool, kein Python, keine Treiber.
 
 ## Funktionen
-- Mitgelieferte Images mit einem Klick flashen: `RundUhr-v1-full.bin` an `0x0` (komplett) oder `RundUhr-v1-app.bin` an `0x10000` (nur App).
-- **Eigene .bin-Datei** hochladen, mit wählbarer Adresse (`0x0`, `0x10000` oder frei). Dateinamen mit `app`/`firmware` schlagen automatisch `0x10000` vor, `full`/`merged`/`factory` schlagen `0x0` vor.
-- Optional Flash komplett löschen (löscht auch WLAN-Daten und Farben).
-- Prüft, ob wirklich ein ESP32-C3 dran hängt, und ob die Datei mit dem ESP-Magic-Byte `0xE9` beginnt.
-- Fortschrittsbalken, Protokoll und ein **serieller Monitor** (115200 Baud), z. B. um nach dem Flashen die IP-Adresse zu sehen.
+Die Seite führt in drei Schritten durch:
+
+1. **Board verbinden.** Eine Statusanzeige zeigt, ob die Verbindung steht: grau „Nicht verbunden“, gelb „Verbinde …“, grün „Verbunden mit ESP32-C3“ samt MAC-Adresse und Flash-Größe, rot bei Fehler, falschem Chip oder abgezogenem Kabel. Mit „Trennen“ startet das Board wieder normal.
+2. **Firmware wählen.**
+   - *Quelle:* die mitgelieferte RundUhr-Firmware oder eine **eigene .bin-Datei** von deinem Computer (Dateiauswahl oder per Drag & Drop).
+   - *Flash-Art:* **Full-Flash** (Bootloader + Partitionstabelle + App an `0x0`) oder **Nur App** (an `0x10000`).
+   - Eigene Dateien werden geprüft: Full- oder App-Image, für welchen Chip gebaut. Die Flash-Art wird passend vorgewählt, und eine Kombination, nach der das Board nicht mehr starten würde (z. B. App-Image an `0x0`), wird gesperrt. Unter „Erweitert“ lässt sich eine Adresse erzwingen.
+   - Optional Flash komplett löschen (löscht auch WLAN-Daten und Farben).
+3. **Flashen** mit Fortschrittsbalken und Protokoll. Danach startet das Board neu. Ein **serieller Monitor** (115200 Baud) zeigt z. B. die IP-Adresse.
 
 Die Datei wird nirgendwohin hochgeladen: alles läuft lokal im Browser. Technisch steckt [esptool-js](https://github.com/espressif/esptool-js) 0.7.1 (Apache-2.0) dahinter, als einzelne Datei unter `vendor/` mitgeliefert, damit die Seite nicht von einem CDN abhängt.
 
@@ -42,7 +46,7 @@ Den kompletten Ordner `docs/` auf einen beliebigen Webspace mit HTTPS kopieren. 
 
 ## Neue Firmware-Version hinzufügen
 1. `.bin` nach `docs/firmware/` kopieren.
-2. In `docs/firmware/firmware.json` einen Eintrag ergänzen (`name`, `hint`, `file`, `address`). Die Seite liest die Liste beim Laden, am HTML muss nichts geändert werden.
+2. In `docs/firmware/firmware.json` unter `releases` den neuen Eintrag **an erster Stelle** einfügen (`name`, `full`, `app`). Die Seite bietet immer den ersten Eintrag an, am HTML muss nichts geändert werden.
 
 ## Wenn es nicht klappt
 - **Kein Gerät in der Liste:** anderes USB-Kabel probieren (viele sind reine Ladekabel), anderen USB-Port nehmen.
@@ -54,7 +58,7 @@ Den kompletten Ordner `docs/` auf einen beliebigen Webspace mit HTTPS kopieren. 
 | Datei | Aufgabe |
 |---|---|
 | `index.html` | Oberfläche |
-| `flasher.js` | Ablauf: Image laden, verbinden, flashen, Monitor |
-| `firmware/firmware.json` | Liste der mitgelieferten Images |
+| `flasher.js` | Ablauf: verbinden, Image prüfen, flashen, Monitor |
+| `firmware/firmware.json` | Mitgelieferte Firmware (Full- und App-Datei) |
 | `firmware/*.bin` | Kopien der Images aus `/firmware` |
 | `vendor/esptool-js-0.7.1.js` | esptool-js-Bundle (unverändert von npm) |

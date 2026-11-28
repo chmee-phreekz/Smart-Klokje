@@ -12,12 +12,18 @@
     --text: #1d1d1f;
     --muted: #6b6b70;
     --line: #e2dfd9;
+    --field: #f8f7f4;
     --accent: #c2410c;
     --accent-text: #ffffff;
     --ok: #15803d;
+    --ok-bg: #e7f6ec;
+    --busy: #b45309;
+    --busy-bg: #fdf1df;
+    --off-bg: #efedea;
     --warn-bg: #fff4e5;
     --warn-text: #8a4b00;
     --err: #b91c1c;
+    --err-bg: #fdecec;
     --log-bg: #1b1b1d;
     --log-text: #d8d8d8;
     --radius: 14px;
@@ -29,12 +35,18 @@
       --text: #ececee;
       --muted: #9a9aa2;
       --line: #2f2f34;
+      --field: #17171a;
       --accent: #f97316;
       --accent-text: #1a0f06;
       --ok: #4ade80;
+      --ok-bg: #12301d;
+      --busy: #fbbf24;
+      --busy-bg: #33280f;
+      --off-bg: #26262a;
       --warn-bg: #3a2a12;
       --warn-text: #fbbf6a;
       --err: #f87171;
+      --err-bg: #3a1717;
       --log-bg: #0d0d0f;
       --log-text: #cfcfd4;
     }
@@ -66,30 +78,63 @@
     padding: 20px; margin-bottom: 16px;
   }
   h2 { font-size: 1.05rem; margin: 0 0 12px; }
+  h3 { font-size: .8rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 18px 0 8px; }
   .step { color: var(--accent); font-weight: 700; margin-right: 6px; }
-  .notice {
-    background: var(--warn-bg); color: var(--warn-text); border-radius: 10px;
-    padding: 12px 14px; margin-bottom: 16px;
-  }
-  .choice {
-    display: flex; gap: 12px; align-items: flex-start; padding: 12px;
-    border: 1px solid var(--line); border-radius: 10px; margin-bottom: 8px; cursor: pointer;
-  }
-  .choice:has(input:checked) { border-color: var(--accent); }
-  .choice input { margin-top: 4px; accent-color: var(--accent); }
-  .choice strong { display: block; }
-  .choice small { color: var(--muted); display: block; }
+  .notice { background: var(--warn-bg); color: var(--warn-text); border-radius: 10px; padding: 12px 14px; margin-bottom: 16px; }
   code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: .9em; }
-  .custom { display: grid; gap: 10px; margin-top: 10px; }
-  .custom label { display: grid; gap: 4px; font-size: .9rem; color: var(--muted); }
+  small.help { color: var(--muted); display: block; }
+
+  /* Verbindungsanzeige */
+  .conn {
+    display: flex; gap: 12px; align-items: center; border-radius: 12px; padding: 12px 14px;
+    background: var(--off-bg); margin-bottom: 14px;
+  }
+  .conn .dot { flex: none; width: 12px; height: 12px; border-radius: 50%; background: var(--muted); }
+  .conn strong { display: block; }
+  .conn small { color: var(--muted); display: block; word-break: break-word; }
+  .conn[data-state="busy"] { background: var(--busy-bg); }
+  .conn[data-state="busy"] .dot { background: var(--busy); animation: pulse 1s ease-in-out infinite; }
+  .conn[data-state="on"] { background: var(--ok-bg); }
+  .conn[data-state="on"] .dot { background: var(--ok); box-shadow: 0 0 0 4px color-mix(in srgb, var(--ok) 25%, transparent); }
+  .conn[data-state="on"] strong { color: var(--ok); }
+  .conn[data-state="error"] { background: var(--err-bg); }
+  .conn[data-state="error"] .dot { background: var(--err); }
+  .conn[data-state="error"] strong { color: var(--err); }
+  @keyframes pulse { 50% { opacity: .3; } }
+  @media (prefers-reduced-motion: reduce) { .conn .dot { animation: none !important; } }
+
+  /* Segment-Umschalter */
+  .seg { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .seg label {
+    display: block; border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; cursor: pointer;
+    background: var(--field);
+  }
+  .seg label:has(input:checked) { border-color: var(--accent); background: var(--card); box-shadow: inset 0 0 0 1px var(--accent); }
+  .seg label:has(input:disabled) { opacity: .5; cursor: not-allowed; }
+  .seg input { position: absolute; opacity: 0; pointer-events: none; }
+  .seg strong { display: block; }
+  .seg small { color: var(--muted); display: block; font-size: .82rem; }
+  .seg label:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
+  @media (max-width: 420px) { .seg { grid-template-columns: 1fr; } }
+
+  .filebox {
+    margin-top: 10px; border: 1px dashed var(--line); border-radius: 10px; padding: 14px; background: var(--field);
+  }
+  .filebox.drag { border-color: var(--accent); }
+  .fileinfo { margin-top: 8px; font-size: .92rem; }
+  .fileinfo .kind { font-weight: 600; }
   input[type=file], input[type=text], select {
-    font: inherit; color: var(--text); background: var(--bg);
+    font: inherit; color: var(--text); background: var(--card);
     border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; width: 100%;
   }
+  details { margin-top: 12px; }
+  summary { cursor: pointer; color: var(--muted); font-size: .9rem; }
+  details label { display: grid; gap: 4px; font-size: .9rem; color: var(--muted); margin-top: 8px; }
   .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
-  .check { display: flex; gap: 8px; align-items: flex-start; margin-top: 12px; }
+  .check { display: flex; gap: 8px; align-items: flex-start; margin-top: 14px; }
   .check input { margin-top: 5px; accent-color: var(--accent); }
-  .check small { color: var(--muted); display: block; }
+  .summary { margin-top: 14px; padding: 10px 12px; border-radius: 10px; background: var(--field); font-size: .92rem; }
+  .summary.bad { background: var(--err-bg); color: var(--err); }
   button {
     font: inherit; font-weight: 600; border: 0; border-radius: 10px; padding: 11px 18px; cursor: pointer;
     background: var(--accent); color: var(--accent-text);
@@ -102,10 +147,10 @@
   #status.err { color: var(--err); }
   pre#log {
     background: var(--log-bg); color: var(--log-text); border-radius: 10px; padding: 12px;
-    height: 240px; overflow: auto; margin: 12px 0 0; font-size: 12.5px; white-space: pre-wrap; word-break: break-all;
+    height: 220px; overflow: auto; margin: 12px 0 0; font-size: 12.5px; white-space: pre-wrap; word-break: break-all;
   }
-  ol { padding-left: 20px; margin: 0; }
-  ol li { margin-bottom: 6px; }
+  ol { padding-left: 20px; margin: 0 0 4px; }
+  ol li { margin-bottom: 4px; }
   footer { color: var(--muted); font-size: .85rem; text-align: center; margin-top: 24px; }
   footer a { color: inherit; }
 </style>
@@ -127,50 +172,85 @@
     Die Seite muss über <strong>https://</strong> oder <code>http://localhost</code> geöffnet werden, sonst blockiert der Browser den USB-Zugriff.
   </div>
 
+  <!-- 1: Verbinden -->
   <section>
-    <h2><span class="step">1</span>Firmware wählen</h2>
-    <div id="images"></div>
-    <label class="choice">
-      <input type="radio" name="image" value="custom">
-      <span><strong>Eigene .bin-Datei</strong><small>Zum Beispiel ein selbst gebautes Image aus PlatformIO.</small></span>
-    </label>
-    <div id="custom" class="custom" hidden>
-      <label>Datei
-        <input type="file" id="file" accept=".bin,application/octet-stream">
-      </label>
-      <label>Flash-Adresse
-        <select id="addrPreset">
-          <option value="0x0">0x0 – komplettes Image (Bootloader + App)</option>
-          <option value="0x10000">0x10000 – nur App (firmware.bin aus PlatformIO)</option>
-          <option value="other">andere Adresse …</option>
-        </select>
-      </label>
-      <label id="addrOtherWrap" hidden>Adresse (hex)
-        <input type="text" id="addrOther" value="0x0" spellcheck="false">
-      </label>
+    <h2><span class="step">1</span>Board verbinden</h2>
+    <div id="conn" class="conn" data-state="off" role="status" aria-live="polite">
+      <span class="dot" aria-hidden="true"></span>
+      <span>
+        <strong id="connTitle">Nicht verbunden</strong>
+        <small id="connDetail">Board per USB-C anschließen und auf „Verbinden“ klicken.</small>
+      </span>
     </div>
+    <div class="row">
+      <button id="connect">Verbinden</button>
+      <button id="disconnect" class="secondary" hidden>Trennen</button>
+    </div>
+    <details>
+      <summary>Board taucht nicht auf oder Verbindung schlägt fehl?</summary>
+      <ol style="margin-top:8px">
+        <li>Ein Datenkabel verwenden, viele USB-C-Kabel laden nur.</li>
+        <li>Im Auswahlfenster <em>USB JTAG/serial debug unit</em> bzw. <em>ESP32-C3</em> wählen.</li>
+        <li><strong>BOOT</strong> gedrückt halten, kurz <strong>RST</strong> drücken, BOOT loslassen, erneut verbinden.</li>
+        <li>Arduino IDE oder PlatformIO-Monitor schließen, der Port darf nur einmal offen sein.</li>
+      </ol>
+    </details>
+  </section>
+
+  <!-- 2: Firmware -->
+  <section>
+    <h2><span class="step">2</span>Firmware wählen</h2>
+
+    <h3>Quelle</h3>
+    <div class="seg" role="radiogroup" aria-label="Quelle">
+      <label><input type="radio" name="source" value="builtin" checked>
+        <strong id="builtinName">Mitgelieferte Firmware</strong><small>Direkt von dieser Seite</small></label>
+      <label><input type="radio" name="source" value="local">
+        <strong>Eigene .bin-Datei</strong><small>Von deinem Computer auswählen</small></label>
+    </div>
+
+    <div id="filebox" class="filebox" hidden>
+      <input type="file" id="file" accept=".bin,application/octet-stream" aria-label=".bin-Datei auswählen">
+      <small class="help" style="margin-top:6px">Oder die Datei hierher ziehen. Sie bleibt auf deinem Computer und wird nicht hochgeladen.</small>
+      <div id="fileinfo" class="fileinfo" hidden></div>
+    </div>
+
+    <h3>Flash-Art</h3>
+    <div class="seg" role="radiogroup" aria-label="Flash-Art">
+      <label><input type="radio" name="mode" value="full" checked>
+        <strong>Full-Flash</strong><small>Bootloader + Partitionen + App an <code>0x0</code>. Für neue Boards.</small></label>
+      <label><input type="radio" name="mode" value="app">
+        <strong>Nur App</strong><small>Nur die App an <code>0x10000</code>. Schnelles Update.</small></label>
+    </div>
+
+    <details id="advanced" hidden>
+      <summary>Erweitert: andere Adresse</summary>
+      <label>Adresse überschreiben (hex, leer = automatisch)
+        <input type="text" id="addrOverride" placeholder="z. B. 0x8000" spellcheck="false">
+      </label>
+    </details>
+
     <label class="check">
       <input type="checkbox" id="eraseAll">
       <span>Flash vorher komplett löschen
-        <small>Löscht auch gespeicherte WLAN-Daten und Farben. Nur nötig, wenn das Board sich seltsam verhält.</small>
+        <small class="help">Löscht auch gespeicherte WLAN-Daten und Farben. Nur nötig, wenn das Board sich seltsam verhält.</small>
       </span>
     </label>
+
+    <div id="summary" class="summary" aria-live="polite"></div>
   </section>
 
+  <!-- 3: Flashen -->
   <section>
-    <h2><span class="step">2</span>Board verbinden und flashen</h2>
-    <ol>
-      <li>Board per USB-C an den Computer anschließen (Datenkabel, kein reines Ladekabel).</li>
-      <li>Auf <strong>Flashen</strong> klicken und im Fenster den Eintrag <em>USB JTAG/serial debug unit</em> bzw. <em>ESP32-C3</em> wählen.</li>
-      <li>Klappt die Verbindung nicht: <strong>BOOT</strong>-Taste gedrückt halten, kurz <strong>RST</strong> drücken, BOOT loslassen und erneut versuchen.</li>
-    </ol>
-    <div class="row" style="margin-top:16px">
-      <button id="flash">Flashen</button>
+    <h2><span class="step">3</span>Flashen</h2>
+    <div class="row">
+      <button id="flash" disabled>Flashen</button>
       <button id="monitor" class="secondary">Serielle Ausgabe</button>
-      <button id="stop" class="secondary" hidden>Trennen</button>
+      <button id="stopMonitor" class="secondary" hidden>Ausgabe beenden</button>
     </div>
+    <small id="flashHint" class="help" style="margin-top:8px"></small>
     <progress id="progress" value="0" max="100" hidden></progress>
-    <div id="status" role="status"></div>
+    <div id="status"></div>
     <pre id="log" aria-label="Protokoll"></pre>
   </section>
 
