@@ -39,6 +39,15 @@ const TzEntry TIMEZONES[] = {
 };
 const int TIMEZONE_COUNT = sizeof(TIMEZONES) / sizeof(TIMEZONES[0]);
 
+bool validHostname(const String &h) {
+  if (h.isEmpty() || h.length() > HOSTNAME_MAX) return false;
+  if (h[0] == '-' || h[h.length() - 1] == '-') return false;
+  for (char c : h) {
+    if (!((c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '-')) return false;
+  }
+  return true;
+}
+
 const char *buttonPosName(int i) {
   static const char *names[BUTTON_COUNT] = {
     "Links: oben (N)",       "Links: rechts (O)",
@@ -82,6 +91,12 @@ void load(Settings &s) {
   s.design = p.getUChar("design", DESIGN_CLASSIC);
   if (s.design >= DESIGN_COUNT) s.design = DESIGN_CLASSIC;
   s.rotation = p.getUChar("rot", 0) & 3;
+  TouchCfg td;
+  s.touch.swipeMin  = p.getUChar("tsw", td.swipeMin);
+  s.touch.tapMax    = p.getUChar("ttp", td.tapMax);
+  s.touch.releaseMs = p.getUChar("trl", td.releaseMs);
+  s.hostname = p.getString("host", HOSTNAME_DEFAULT);
+  if (!validHostname(s.hostname)) s.hostname = HOSTNAME_DEFAULT;
   s.tz = p.getString("tz", TZ_DEFAULT);
   if (s.tz.isEmpty()) s.tz = TZ_DEFAULT;
   for (int i = 0; i < BUTTON_COUNT; i++) {
@@ -128,6 +143,22 @@ void saveTimezone(const String &tz) {
   Preferences p;
   p.begin(NS, false);
   p.putString("tz", tz);
+  p.end();
+}
+
+void saveHostname(const String &h) {
+  Preferences p;
+  p.begin(NS, false);
+  p.putString("host", h);
+  p.end();
+}
+
+void saveTouch(const TouchCfg &t) {
+  Preferences p;
+  p.begin(NS, false);
+  p.putUChar("tsw", t.swipeMin);
+  p.putUChar("ttp", t.tapMax);
+  p.putUChar("trl", t.releaseMs);
   p.end();
 }
 

@@ -25,6 +25,12 @@ public:
   // Wird während des Uploads aufgerufen (der Webserver blockiert loop() so lange),
   // damit das Display den Fortschritt zeigen kann.
   void onOtaProgress(void (*cb)()) { _otaCb = cb; }
+
+  // Vorschaubilder der Designs (/thumb?d=N) liefert die Hauptdatei, die das Display kennt.
+  void onThumb(void (*cb)(uint8_t design, WebServer &srv)) { _thumbCb = cb; }
+
+  // Letzte Gesten für die Touch-Seite (neueste zuerst)
+  void logTouch(const String &line);
   bool timeSynced() const;
   String ip() const;
   const char *apName() const { return AP_SSID; }
@@ -33,7 +39,6 @@ public:
   bool takeDisplayChanged() { bool c = _displayChanged; _displayChanged = false; return c; }
 
   static constexpr const char *AP_SSID   = "Smart-Klokje-Setup";
-  static constexpr const char *HOSTNAME  = "smart-klokje";
   static constexpr uint32_t CONNECT_TIMEOUT_MS = 20000;   // 20 s
   static constexpr uint32_t PORTAL_IDLE_MS     = 300000;  // 5 min ohne Besucher -> Neustart/neuer Versuch
 
@@ -46,6 +51,7 @@ private:
   void handleRoot();
   void handleWifiForm();
   void handleWifiSave();
+  void handleHostSave();
   void handleNotFound();
   void handleDesignForm();
   void handleDesignSave();
@@ -57,6 +63,8 @@ private:
   void handleUpdateForm();
   void handleUpdateUpload();
   void handleUpdateDone();
+  void handleTouchForm();
+  void handleTouchSave();
   bool captiveRedirect();
 
   Settings &_s;
@@ -72,6 +80,8 @@ private:
   size_t _otaTotal = 0;      // erwartete Größe (vom Browser mitgeschickt), 0 = unbekannt
   String _otaError;
   void (*_otaCb)() = nullptr;
+  void (*_thumbCb)(uint8_t, WebServer &) = nullptr;
+  String _touchLog;
   bool _displayChanged = false;
   uint32_t _restartAt = 0;
   String _scanOptions;   // vorbereitete <option>-Liste der gefundenen Netze

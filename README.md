@@ -1,6 +1,6 @@
-# Smart-Klokje v2.12
+# Smart-Klokje v2.13
 
-**Aktuelle Version: v2.12** · Baustufe 2: 6 Designs, Swipe-Buttons, OTA-Update
+**Aktuelle Version: v2.13** · Baustufe 2: 6 Designs, Swipe-Buttons, OTA-Update
 
 Firmware „Smart-Klokje“ (früher RundUhr) für das **ESP32-2424S012C-I** (ESP32-C3, 1,28" rundes GC9A01-Display 240×240, CST816S-Touch).
 
@@ -11,7 +11,7 @@ Firmware „Smart-Klokje“ (früher RundUhr) für das **ESP32-2424S012C-I** (ES
 | | |
 |---|---|
 | Projekt | Smart-Klokje: WLAN-Uhr mit rundem Touchdisplay, 6 Zifferblättern und 8 frei belegbaren URL-Buttons |
-| Stand | Baustufe 2, Firmware v2.12 (siehe `RundUhr/version.h`) |
+| Stand | Baustufe 2, Firmware v2.13 (siehe `RundUhr/version.h`) |
 | Board | ESP32-2424S012C-I („1,28 Zoll ESP32 IPS Rundes Display ESP32-2424S012C-I“) |
 | Firmware | Arduino-Framework, gebaut mit PlatformIO (`espressif32@6.9.0` = Arduino-ESP32 2.0.17) |
 | Speicherbedarf v2 | ca. 1,13 MB Flash (86 % der App-Partition), ca. 45 KB RAM statisch + 115 KB Bildpuffer |
@@ -75,7 +75,7 @@ Aus Arduino-ESP32 werden außerdem genutzt, ohne extra Installation: `WiFi`, `We
 Mit PlatformIO werden alle Libraries über `platformio.ini` automatisch geladen. In der Arduino IDE muss nur LovyanGFX über den Bibliotheksverwalter installiert werden.
 
 ## Funktionen
-- 6 Zifferblatt-Designs, wählbar unter `http://smart-klokje.local/design`:
+- 6 Zifferblatt-Designs, wählbar unter `http://smart-klokje.local/design` über Vorschaubilder, die die Uhr selbst in den eingestellten Farben zeichnet:
   Analog klassisch, Analog modern, Analog Luxus (Taucheruhr-Stil mit Lünette und Datumsfenster),
   Digital hh:mm, Digital hh / mm / ss untereinander, Unix-Timestamp
 - Alle Farben frei wählbar (gleiche Seite), gelten für jedes Design
@@ -87,6 +87,9 @@ Mit PlatformIO werden alle Libraries über `platformio.ini` automatisch geladen.
 - Belegung unter `http://smart-klokje.local/buttons`: Beschriftung, Farbe, GET/POST und URL für alle 8 Buttons, mit Test-Knopf.
   Buttons ohne URL werden blass dargestellt. HTTPS-Zertifikate werden nicht geprüft.
 - **Firmware-Update über WLAN (OTA)** unter `http://smart-klokje.local/update`: die `…-app.bin` auswählen, hochladen, die Uhr installiert sie und startet neu. Einstellungen bleiben erhalten; schlägt es fehl, läuft die alte Firmware weiter. Die -full.bin wird abgelehnt.
+- **Touch justieren** unter `/touch`: Schwellen für Wischen und Tippen sowie die Loslass-Verzögerung (überbrückt Aussetzer des Touch-Chips) per Schieberegler, mit Live-Anzeige der letzten Gesten
+- **Hostname** unter `/wifi` frei wählbar (Standard `smart-klokje`, dann `http://<name>.local`)
+- Webseite im eigenen Layout (helles/dunkles Schema nach Systemeinstellung), komplett eingebettet, lädt nichts aus dem Internet
 - Firmware-Version auf Statusseite und in der Fußzeile jeder Webseite
 - Gleitender Sekundenzeiger, flackerfrei über einen Bildpuffer
 - Uhrzeit per NTP, Zeitzone unter `http://smart-klokje.local/zeit` wählbar (20 Zonen zur Auswahl oder eigene POSIX-Angabe, Standard Europa/Berlin), Sommer-/Winterzeit automatisch

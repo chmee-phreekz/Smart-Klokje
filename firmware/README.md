@@ -4,6 +4,8 @@ Gebaut mit `pio run` (espressif32@6.9.0, Board esp32-c3-devkitm-1, 4 MB Flash).
 
 | Datei | Inhalt | Flash-Adresse |
 |---|---|---|
+| `Smart-Klokje-v2.13-full.bin` | v2.13 (Vorschaubilder, Touch-Justierung, Hostname): komplett | `0x0` |
+| `Smart-Klokje-v2.13-app.bin` | v2.13: nur die App | `0x10000` |
 | `Smart-Klokje-v2.12-full.bin` | v2.12 (OTA-Update repariert): komplett | `0x0` |
 | `Smart-Klokje-v2.12-app.bin` | v2.12: nur die App | `0x10000` |
 | `Smart-Klokje-v2.11-full.bin` | v2.11 (Version bei IP-Anzeige): komplett | `0x0` |
@@ -15,13 +17,13 @@ Gebaut mit `pio run` (espressif32@6.9.0, Board esp32-c3-devkitm-1, 4 MB Flash).
 | `RundUhr-v1-full.bin` | v1 (nur analoge Uhr), komplett | `0x0` |
 | `RundUhr-v1-app.bin` | v1, nur die App | `0x10000` |
 
-Von v1, v2, v2.10 oder v2.11 auf v2.12 reicht das App-Image: WLAN-Daten und Farben bleiben erhalten.
+Von älteren Versionen auf v2.13 reicht das App-Image: WLAN-Daten und Farben bleiben erhalten.
 
-    esptool.py --chip esp32c3 write_flash 0x10000 Smart-Klokje-v2.12-app.bin
+    esptool.py --chip esp32c3 write_flash 0x10000 Smart-Klokje-v2.13-app.bin
 
 Komplett flashen (z. B. bei neuem Board):
 
-    esptool.py --chip esp32c3 write_flash 0x0 Smart-Klokje-v2.12-full.bin
+    esptool.py --chip esp32c3 write_flash 0x0 Smart-Klokje-v2.13-full.bin
 
 **Ab v2.12 geht es auch ohne Kabel** (in v2.10 und v2.11 lehnt die Update-Seite wegen eines Fehlers jede Datei ab, dort einmal per USB/Web-Flasher auf v2.12 gehen): `http://smart-klokje.local/update` öffnen und die `…-app.bin` hochladen.
 

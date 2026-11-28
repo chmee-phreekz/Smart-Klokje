@@ -2,6 +2,11 @@
   "chip": "ESP32-C3",
   "releases": [
     {
+      "name": "Smart-Klokje v2.13 (Vorschaubilder, Touch-Justierung, Hostname, neue Webseite)",
+      "full": "Smart-Klokje-v2.13-full.bin",
+      "app": "Smart-Klokje-v2.13-app.bin"
+    },
+    {
       "name": "Smart-Klokje v2.12 (OTA-Fix)",
       "full": "Smart-Klokje-v2.12-full.bin",
       "app": "Smart-Klokje-v2.12-app.bin"

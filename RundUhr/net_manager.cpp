@@ -23,23 +23,46 @@ static String htmlEscape(const String &in) {
   return o;
 }
 
+// Gemeinsames Layout aller Seiten: komplett eingebettet (kein CDN, keine externen Dateien),
+// ca. 3 KB. Farben als CSS-Variablen, helles Schema automatisch nach Systemeinstellung.
 static const char PAGE_HEAD[] PROGMEM = R"HTML(<!doctype html><html lang="de"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Smart-Klokje</title><style>
-body{font-family:system-ui,sans-serif;background:#111;color:#eee;margin:0;padding:16px}
-main{max-width:420px;margin:auto}h1{font-size:1.4em}a{color:#ff6060}
-label{display:block;margin:14px 0 4px}input,select,button{width:100%;box-sizing:border-box;
-padding:10px;font-size:1em;border-radius:8px;border:1px solid #444;background:#222;color:#eee}
-button{background:#d33;border:0;margin-top:20px;font-weight:600}.box{background:#1c1c1c;
-padding:12px 16px;border-radius:10px;margin:12px 0}small{color:#999}
-input[type=color]{padding:2px;height:40px}.row{display:flex;gap:8px;align-items:center}
-.row>*{flex:1}.radio{display:flex;gap:10px;align-items:center;margin:8px 0}
-.radio input{width:auto}h2{font-size:1.1em;margin:0 0 4px}nav a{margin-right:14px}
-.sw{display:inline-block;width:14px;height:14px;border-radius:50%;vertical-align:middle;margin-right:6px}
-button.sec{background:#444;margin-top:8px}
-</style></head><body><main>)HTML";
+<meta name="color-scheme" content="dark light"><title>Smart-Klokje</title><style>
+:root{--bg:#0f1115;--card:#1a1d23;--line:#2b3039;--tx:#e8eaed;--mut:#9aa0a6;--ac:#ff5a4e;--ac2:#ff8a65;--ok:#3ecf8e}
+@media(prefers-color-scheme:light){:root{--bg:#f3f4f6;--card:#fff;--line:#e2e5ea;--tx:#1d2127;--mut:#68707c}}
+*{box-sizing:border-box}body{font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--tx);margin:0}
+header{position:sticky;top:0;z-index:2;background:var(--card);border-bottom:1px solid var(--line)}
+.top{max-width:560px;margin:auto;padding:10px 16px 0;display:flex;align-items:center;gap:10px}
+.top b{font-size:1.1em;letter-spacing:.3px}.top span{margin-left:auto;color:var(--mut);font-size:.8em}
+nav{max-width:560px;margin:auto;display:flex;gap:4px;overflow-x:auto;padding:8px 12px;scrollbar-width:none}
+nav a{flex:none;padding:6px 12px;border-radius:99px;color:var(--mut);text-decoration:none;font-size:.9em}
+nav a.on,nav a:hover{background:var(--ac);color:#fff}
+main{max-width:560px;margin:auto;padding:8px 16px 24px}h1{font-size:1.35em;margin:16px 0 8px}
+h2{font-size:1em;margin:0 0 8px}a{color:var(--ac)}small,.mut{color:var(--mut);font-size:.85em}
+.box{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin:12px 0}
+label{display:block;margin:12px 0 4px;font-weight:500}
+input,select,button{width:100%;padding:10px 12px;font:inherit;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--tx)}
+input:focus,select:focus{outline:2px solid var(--ac);outline-offset:-1px}
+button{background:linear-gradient(135deg,var(--ac),var(--ac2));color:#fff;border:0;margin-top:16px;font-weight:600;cursor:pointer}
+button.sec{background:var(--line);color:var(--tx);margin-top:8px}button:disabled{opacity:.5}
+input[type=color]{padding:3px;height:42px;cursor:pointer}input[type=range]{padding:0;accent-color:var(--ac)}
+.row{display:flex;gap:8px;align-items:center;margin:6px 0}.row>*{flex:1}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:4px 14px}.kv dt{color:var(--mut)}.kv dd{margin:0;font-weight:500}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.tiles a{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;text-decoration:none;color:var(--tx);font-weight:600}
+.tiles a small{display:block;font-weight:400}.tiles a:hover{border-color:var(--ac)}
+.sw{display:inline-block;width:14px;height:14px;border-radius:50%;vertical-align:-2px;margin-right:6px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:12px;margin-top:10px}
+.th{text-align:center;cursor:pointer;font-size:.82em;margin:0;font-weight:400}.th input{display:none}
+.th img{width:110px;height:110px;border-radius:50%;border:3px solid var(--line);display:block;margin:0 auto 6px;background:var(--card);transition:.15s}
+.th input:checked+img{border-color:var(--ac);box-shadow:0 0 0 4px rgba(255,90,78,.25)}
+output{font-weight:600;color:var(--ac)}pre{white-space:pre-wrap;font-size:.82em;margin:8px 0 0;font-family:ui-monospace,Menlo,monospace}
+footer{text-align:center;color:var(--mut);font-size:.8em;padding:0 0 24px}
+</style></head><body><header><div class=top><svg width=26 height=26 viewBox="0 0 26 26"><circle cx=13 cy=13 r=11.5 fill=none stroke="#ff5a4e" stroke-width=2.5 /><path d="M13 6v7l5 3" fill=none stroke="currentColor" stroke-width=2.2 stroke-linecap=round /></svg><b>Smart-Klokje</b><span>v)HTML" FW_VERSION R"HTML(</span></div>
+<nav><a href=/>Status</a><a href=/design>Design</a><a href=/buttons>Buttons</a><a href=/zeit>Zeitzone</a><a href=/touch>Touch</a><a href=/update>Update</a><a href=/wifi>WLAN</a></nav></header><main>)HTML";
 static const char PAGE_TAIL[] PROGMEM =
-    "<p><small>Smart-Klokje v" FW_VERSION "</small></p></main></body></html>";
+    "</main><footer>Smart-Klokje v" FW_VERSION "</footer><script>for(const a of document.querySelectorAll('nav a'))"
+    "if(a.pathname==location.pathname)a.className='on'</script></body></html>";
 
 static String page(const String &body) {
   String s = FPSTR(PAGE_HEAD);
@@ -52,7 +75,7 @@ static String page(const String &body) {
 
 void NetManager::begin() {
   WiFi.persistent(false);   // Zugangsdaten verwalten wir selbst (Preferences)
-  WiFi.setHostname(HOSTNAME);
+  WiFi.setHostname(_s.hostname.c_str());
   registerRoutes();
 
   if (_s.wifiSsid.isEmpty()) {
@@ -72,7 +95,7 @@ void NetManager::onConnected() {
   _mode = Mode::Connected;
   Serial.printf("[WLAN] Verbunden, IP %s\n", WiFi.localIP().toString().c_str());
   configTzTime(_s.tz.c_str(), "pool.ntp.org", "time.cloudflare.com", "ptbtime1.ptb.de");
-  if (MDNS.begin(HOSTNAME)) MDNS.addService("http", "tcp", 80);
+  if (MDNS.begin(_s.hostname.c_str())) MDNS.addService("http", "tcp", 80);
   if (!_serverStarted) { _server.begin(); _serverStarted = true; }
 }
 
@@ -160,6 +183,7 @@ void NetManager::registerRoutes() {
   _server.on("/", HTTP_GET, [this] { handleRoot(); });
   _server.on("/wifi", HTTP_GET, [this] { handleWifiForm(); });
   _server.on("/wifi", HTTP_POST, [this] { handleWifiSave(); });
+  _server.on("/hostname", HTTP_POST, [this] { handleHostSave(); });
   _server.on("/rescan", HTTP_GET, [this] {
     scanNetworks();
     _server.sendHeader("Location", "/wifi", true);
@@ -173,6 +197,18 @@ void NetManager::registerRoutes() {
   _server.on("/zeit", HTTP_POST, [this] { handleTimeSave(); });
   _server.on("/update", HTTP_GET, [this] { handleUpdateForm(); });
   _server.on("/update", HTTP_POST, [this] { handleUpdateDone(); }, [this] { handleUpdateUpload(); });
+  _server.on("/thumb", HTTP_GET, [this] {
+    if (!_thumbCb) { _server.send(404, "text/plain", ""); return; }
+    int d = _server.arg("d").toInt();
+    if (d < 0 || d >= DESIGN_COUNT) { _server.send(400, "text/plain", ""); return; }
+    _thumbCb((uint8_t)d, _server);
+  });
+  _server.on("/touch", HTTP_GET, [this] { handleTouchForm(); });
+  _server.on("/touch", HTTP_POST, [this] { handleTouchSave(); });
+  _server.on("/touchlog", HTTP_GET, [this] {
+    _server.sendHeader("Cache-Control", "no-store");
+    _server.send(200, "text/plain; charset=utf-8", _touchLog.length() ? _touchLog : String("(noch keine Geste)"));
+  });
   _server.on("/test", HTTP_GET, [this] { handleButtonTest(); });
   _server.onNotFound([this] { handleNotFound(); });
 }
@@ -192,24 +228,29 @@ void NetManager::handleRoot() {
   if (captiveRedirect()) return;
   if (_mode == Mode::Portal) { handleWifiForm(); return; }
 
-  String b = "<h1>Smart-Klokje</h1><div class=box>";
-  b += "Firmware: <b>v" FW_VERSION "</b><br>";
-  b += "WLAN: <b>" + htmlEscape(_s.wifiSsid) + "</b><br>";
-  b += "IP: " + WiFi.localIP().toString() + "<br>";
-  b += "Signal: " + String(WiFi.RSSI()) + " dBm<br>";
   time_t t = time(nullptr);
   tm lt;
   localtime_r(&t, &lt);
   char buf[32];
-  strftime(buf, sizeof(buf), "%d.%m.%Y %H:%M:%S", &lt);
-  b += "Uhrzeit: " + String(timeSynced() ? buf : "noch nicht synchronisiert") + "</div>";
-  b += "<div class=box>Design: <b>" + String(designName(_s.design)) + "</b><br>Drehung: " +
-       String(_s.rotation * 90) + "°</div>";
-  b += "<p><a href=/design>Design &amp; Farben</a></p>";
-  b += "<p><a href=/buttons>Buttons &amp; URLs</a></p>";
-  b += "<p><a href=/zeit>Zeitzone</a></p>";
-  b += "<p><a href=/update>Firmware-Update</a></p>";
-  b += "<p><a href=/wifi>WLAN ändern</a></p>";
+  strftime(buf, sizeof(buf), "%d.%m.%Y, %H:%M:%S", &lt);
+  int rssi = WiFi.RSSI();
+  const char *q = rssi > -60 ? "sehr gut" : rssi > -70 ? "gut" : rssi > -80 ? "mäßig" : "schwach";
+
+  String b = "<h1>Status</h1><div class=box><dl class=kv>";
+  b += "<dt>Uhrzeit</dt><dd>" + String(timeSynced() ? buf : "noch nicht synchronisiert") + "</dd>";
+  b += "<dt>Design</dt><dd>" + String(designName(_s.design)) + "</dd>";
+  b += "<dt>Drehung</dt><dd>" + String(_s.rotation * 90) + "°</dd>";
+  b += "<dt>WLAN</dt><dd>" + htmlEscape(_s.wifiSsid) + "</dd>";
+  b += "<dt>Signal</dt><dd>" + String(rssi) + " dBm (" + q + ")</dd>";
+  b += "<dt>Adresse</dt><dd>" + WiFi.localIP().toString() + " · " + htmlEscape(_s.hostname) + ".local</dd>";
+  b += "<dt>Firmware</dt><dd>v" FW_VERSION "</dd></dl></div>";
+  b += "<div class=tiles>"
+       "<a href=/design>Design &amp; Farben<small>Zifferblatt, Farben, Drehung</small></a>"
+       "<a href=/buttons>Buttons<small>8 URLs zum Antippen</small></a>"
+       "<a href=/zeit>Zeitzone<small>inkl. Sommerzeit</small></a>"
+       "<a href=/touch>Touch<small>Wischen justieren</small></a>"
+       "<a href=/update>Update<small>Firmware über WLAN</small></a>"
+       "<a href=/wifi>WLAN<small>Netz wechseln</small></a></div>";
   _server.send(200, "text/html; charset=utf-8", page(b));
 }
 
@@ -217,15 +258,42 @@ void NetManager::handleWifiForm() {
   if (captiveRedirect()) return;
   _lastPortalActivity = millis();
   String b = "<h1>WLAN einrichten</h1>";
-  b += "<form method=post action=/wifi>";
+  b += "<form method=post action=/wifi><div class=box>";
   b += "<label>Gefundene Netzwerke</label><select onchange=\"document.getElementById('s').value=this.value\">";
   b += "<option value=\"\">– auswählen –</option>" + _scanOptions + "</select>";
   b += "<p><small><a href=/rescan>Neu suchen</a></small></p>";
   b += "<label for=s>Netzwerkname (SSID)</label><input id=s name=ssid maxlength=32 required value=\"" +
        htmlEscape(_s.wifiSsid) + "\">";
-  b += "<label for=p>Passwort</label><input id=p name=pass type=password maxlength=64>";
+  b += "<label for=p>Passwort</label><input id=p name=pass type=password maxlength=64></div>";
   b += "<button type=submit>Speichern &amp; neu starten</button></form>";
+  b += "<form method=post action=/hostname><div class=box><h2>Gerätename im Netz</h2>"
+       "<label for=h>Hostname</label><input id=h name=host maxlength=" + String(HOSTNAME_MAX) +
+       " required pattern=\"[a-z0-9]([a-z0-9\\-]*[a-z0-9])?\" value=\"" + htmlEscape(_s.hostname) + "\">"
+       "<small>Kleinbuchstaben, Ziffern und Bindestrich. Die Uhr ist danach unter "
+       "<b>http://&lt;name&gt;.local</b> erreichbar und erscheint so im Router. Standard: " +
+       String(HOSTNAME_DEFAULT) + "</small></div><button type=submit>Speichern &amp; neu starten</button></form>";
   _server.send(200, "text/html; charset=utf-8", page(b));
+}
+
+void NetManager::handleHostSave() {
+  String h = _server.arg("host");
+  h.trim();
+  h.toLowerCase();
+  if (!validHostname(h)) {
+    _server.send(400, "text/html; charset=utf-8",
+                 page("<h1>Fehler</h1><p>Ungültiger Name. Erlaubt sind a–z, 0–9 und Bindestrich "
+                      "(nicht am Anfang oder Ende), höchstens 32 Zeichen.</p><p><a href=/wifi>Zurück</a></p>"));
+    return;
+  }
+  settings::saveHostname(h);
+  _s.hostname = h;
+  Serial.printf("[WLAN] Neuer Hostname \"%s\", Neustart\n", h.c_str());
+  _server.send(200, "text/html; charset=utf-8",
+               page("<h1>Gespeichert</h1><div class=box>Die Uhr startet neu und ist gleich unter "
+                    "<a href=\"http://" + h + ".local/\">http://" + h + ".local</a> erreichbar.</div>"
+                    "<small>Manche Router zeigen den neuen Namen erst nach einiger Zeit an.</small>"));
+  _restartPending = true;
+  _restartAt = millis() + 1500;
 }
 
 void NetManager::handleWifiSave() {
@@ -256,8 +324,7 @@ void NetManager::handleNotFound() {
 
 // --------------------------- Design & Farben ------------------------------
 
-static const char NAV[] PROGMEM =
-    "<nav><a href=/>Status</a><a href=/design>Design</a><a href=/buttons>Buttons</a><a href=/zeit>Zeitzone</a><a href=/update>Update</a></nav>";
+
 
 struct ColorField { const char *name; const char *label; uint32_t Theme::*field; };
 static const ColorField COLOR_FIELDS[] = {
@@ -289,12 +356,20 @@ static bool parseColor(const String &s, uint32_t &out) {
 
 void NetManager::handleDesignForm() {
   if (captiveRedirect()) return;
-  String b = FPSTR(NAV);
-  b += "<h1>Design &amp; Farben</h1><form method=post action=/design><div class=box><h2>Zifferblatt</h2>";
+  String b;
+  b += "<h1>Design &amp; Farben</h1><form id=df method=post action=/design><div class=box><h2>Zifferblatt</h2>"
+       "<small>Antippen wählt das Design sofort. Die Vorschau zeigt deine gespeicherten Farben.</small><div class=grid>";
+  // Kennung der Farben, damit der Browser nach Farbänderungen neue Bilder lädt
+  uint32_t h = 2166136261u;
+  const uint8_t *tp = (const uint8_t *)&_s.theme;
+  for (size_t i = 0; i < sizeof(Theme); i++) h = (h ^ tp[i]) * 16777619u;
+  String v = String(h, HEX);
   for (uint8_t d = 0; d < DESIGN_COUNT; d++) {
-    b += "<label class=radio><input type=radio name=design value=" + String(d) +
-         (d == _s.design ? " checked" : "") + "> " + designName(d) + "</label>";
+    b += "<label class=th><input type=radio name=design value=" + String(d) +
+         (d == _s.design ? " checked" : "") + " onchange=\"document.getElementById('df').submit()\">"
+         "<img loading=lazy alt=\"\" src=\"/thumb?d=" + String(d) + "&v=" + v + "\">" + designName(d) + "</label>";
   }
+  b += "</div>";
   b += "</div><div class=box><h2>Drehung</h2><select name=rot>";
   for (uint8_t r = 0; r < 4; r++) {
     b += "<option value=" + String(r) + (r == _s.rotation ? " selected" : "") + ">" +
@@ -344,7 +419,7 @@ void NetManager::handleDesignSave() {
 
 void NetManager::handleButtonsForm() {
   if (captiveRedirect()) return;
-  String b = FPSTR(NAV);
+  String b;
   b += "<h1>Buttons &amp; URLs</h1><p><small>Auf der Uhr nach rechts wischen: linke Seite mit "
        "4 runden Buttons. Nach links wischen: rechte Seite mit 4 Vierteln. "
        "Tippen sendet die URL. Leere URL = Button ohne Funktion (blass).</small></p>";
@@ -414,7 +489,7 @@ static bool validTz(const String &tz) {
 
 void NetManager::handleTimeForm() {
   if (captiveRedirect()) return;
-  String b = FPSTR(NAV);
+  String b;
   b += "<h1>Zeitzone</h1><form method=post action=/zeit><div class=box>";
   b += "<label for=z>Zeitzone</label><select id=z name=tz>";
   bool known = false;
@@ -459,7 +534,7 @@ void NetManager::handleTimeSave() {
 void NetManager::handleUpdateForm() {
   if (captiveRedirect()) return;
   const esp_partition_t *run = esp_ota_get_running_partition();
-  String b = FPSTR(NAV);
+  String b;
   b += "<h1>Firmware-Update</h1><div class=box>Installiert: <b>v" FW_VERSION "</b><br>"
        "Läuft aus Bereich: " + String(run ? run->label : "?") + "</div>";
   b += "<div class=box><label for=f>Neue Firmware (<b>…-app.bin</b>, nicht die -full.bin)</label>"
@@ -550,4 +625,61 @@ void NetManager::handleUpdateDone() {
   _otaPercent = 100;
   _restartPending = true;
   _restartAt = millis() + 1500;
+}
+
+// --------------------------- Touch-Justierung -----------------------------
+
+void NetManager::logTouch(const String &line) {
+  _touchLog = line + "\n" + _touchLog;
+  int cut = 0;
+  for (int i = 0, n = 0; i < (int)_touchLog.length(); i++) {
+    if (_touchLog[i] == '\n' && ++n == 8) { cut = i; break; }
+  }
+  if (cut) _touchLog = _touchLog.substring(0, cut);
+}
+
+static String rangeField(const char *name, const char *label, int val, int lo, int hi, const char *unit,
+                         const char *hint) {
+  String n(name);
+  return "<label for=" + n + ">" + label + ": <output id=o" + n + ">" + String(val) + "</output> " + unit +
+         "</label><input type=range id=" + n + " name=" + n + " min=" + String(lo) + " max=" + String(hi) +
+         " value=" + String(val) + " oninput=\"document.getElementById('o" + n + "').value=this.value\">"
+         "<small>" + hint + "</small>";
+}
+
+void NetManager::handleTouchForm() {
+  if (captiveRedirect()) return;
+  const TouchCfg &t = _s.touch;
+  String b;
+  b += "<h1>Touch &amp; Wischen</h1><form method=post action=/touch><div class=box>";
+  b += rangeField("sw", "Wischen ab", t.swipeMin, 15, 120, "Pixel",
+                  "Waagerechte Strecke, ab der eine Bewegung als Wischen zählt. Kleiner = Wischen klappt "
+                  "leichter, aber Tippen wird eher als Wischen erkannt.");
+  b += rangeField("tp", "Tippen bis", t.tapMax, 5, 60, "Pixel",
+                  "So weit darf der Finger beim Tippen wandern. Größer = Tippen klappt leichter. "
+                  "Bewegungen dazwischen werden ignoriert (weder Tippen noch Wischen).");
+  b += rangeField("rl", "Loslassen nach", t.releaseMs, 20, 250, "ms",
+                  "So lange muss der Finger weg sein, bevor die Uhr ‚losgelassen‘ erkennt. Überbrückt kurze "
+                  "Aussetzer des Touch-Chips, die ein Wischen sonst in zwei Tipper zerlegen.");
+  b += "</div><button type=submit>Speichern</button>";
+  b += "<button class=sec type=submit name=reset value=1>Standardwerte</button></form>";
+  b += "<div class=box><h2>Letzte Gesten</h2><small>Auf der Uhr wischen oder tippen, die Liste aktualisiert "
+       "sich selbst. dx/dy = Bewegung in Pixeln.</small><pre id=lg>…</pre></div>";
+  b += "<script>function l(){fetch('/touchlog').then(r=>r.text()).then(t=>document.getElementById('lg')"
+       ".textContent=t).catch(()=>{})}l();setInterval(l,1000)</script>";
+  _server.send(200, "text/html; charset=utf-8", page(b));
+}
+
+void NetManager::handleTouchSave() {
+  TouchCfg t;
+  if (!_server.hasArg("reset")) {
+    t.swipeMin  = constrain(_server.arg("sw").toInt(), 15, 120);
+    t.tapMax    = constrain(_server.arg("tp").toInt(), 5, 60);
+    t.releaseMs = constrain(_server.arg("rl").toInt(), 20, 250);
+    if (t.tapMax >= t.swipeMin) t.tapMax = t.swipeMin - 1;   // Tippen muss unter Wischen liegen
+  }
+  _s.touch = t;
+  settings::saveTouch(t);
+  _server.sendHeader("Location", "/touch", true);
+  _server.send(303, "text/plain", "");
 }
