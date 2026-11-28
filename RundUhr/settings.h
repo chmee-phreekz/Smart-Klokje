@@ -34,6 +34,9 @@ extern const TzEntry TIMEZONES[];
 extern const int TIMEZONE_COUNT;
 static constexpr const char *TZ_DEFAULT = "CET-1CEST,M3.5.0,M10.5.0/3";   // Europa/Berlin
 static constexpr int TZ_MAX = 64;
+static constexpr int HOSTNAME_MAX = 32;
+String defaultHostname();              // "SmartKlokje-" + letzte 4 Hex-Stellen der MAC, z. B. SmartKlokje-3A7F
+bool validHostname(const String &h);   // A-Z, a-z, 0-9, '-', nicht am Anfang/Ende
 
 // Touch-Buttons: 0..3 linke Seite (rund, N/O/S/W), 4..7 rechte Seite (Viertel ab 12 Uhr)
 static constexpr int BUTTON_COUNT = 8;
@@ -50,13 +53,22 @@ struct ButtonCfg {
 const char *buttonPosName(int i);   // z. B. "Links oben (N)"
 ButtonCfg defaultButton(int i);
 
+// Touch-Schwellen (über /touch einstellbar)
+struct TouchCfg {
+  uint8_t  swipeMin  = 40;   // Pixel waagerecht, ab denen eine Bewegung als Wischen gilt
+  uint8_t  tapMax    = 20;   // Pixel, die sich der Finger beim Tippen höchstens bewegen darf
+  uint8_t  releaseMs = 80;   // so lange muss der Finger weg sein, bevor losgelassen gilt (Aussetzer überbrücken)
+};
+
 struct Settings {
   String    wifiSsid;
   String    wifiPass;
   Theme     theme;
   uint8_t   design = DESIGN_CLASSIC;
+  String    hostname;       // Gerätename im Netz (DHCP und <name>.local)
   String    tz;             // POSIX-Zeitzone, z. B. "CET-1CEST,M3.5.0,M10.5.0/3"
-  uint8_t   rotation = 0;   // Display-Drehung: 0..3 = 0°, 90°, 180°, 270° im Uhrzeigersinn
+  uint8_t   rotation = 0;
+  TouchCfg  touch;   // Display-Drehung: 0..3 = 0°, 90°, 180°, 270° im Uhrzeigersinn
   ButtonCfg buttons[BUTTON_COUNT];
 };
 
@@ -67,6 +79,8 @@ namespace settings {
   void saveDesign(uint8_t d);
   void saveRotation(uint8_t r);
   void saveTimezone(const String &tz);
+  void saveTouch(const TouchCfg &t);
+  void saveHostname(const String &h);
   void saveButton(int i, const ButtonCfg &b);
   void clearAll();
 }

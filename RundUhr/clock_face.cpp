@@ -95,6 +95,48 @@ void ClockFace::drawClock(const tm &t, time_t epoch, int ms, const String &info)
   push();
 }
 
+void ClockFace::renderThumb(uint8_t design, uint32_t outside,
+                            void (*row)(int y, const uint8_t *bgr, void *ud), void *ud) {
+  // Beispielzeit 10:09:37 am 28.11.2026 (klassische Werbe-Zeigerstellung)
+  tm t{};
+  t.tm_year = 126; t.tm_mon = 10; t.tm_mday = 28; t.tm_wday = 6;
+  t.tm_hour = 10;  t.tm_min = 9;  t.tm_sec = 37;
+  time_t epoch = 1795950577;
+
+  uint8_t keep = _design;
+  _design = design < DESIGN_COUNT ? design : DESIGN_CLASSIC;
+  _canvas.fillScreen(_theme.background);
+  switch (_design) {
+    case DESIGN_MODERN:    drawModern(t, 300, ""); break;
+    case DESIGN_LUXURY:    drawLuxury(t, 300, ""); break;
+    case DESIGN_DIGITAL:   drawDigital(t, 300, ""); break;
+    case DESIGN_STACKED:   drawStacked(t, ""); break;
+    case DESIGN_TIMESTAMP: drawTimestamp(t, epoch, ""); break;
+    default:               drawClassic(t, 300, ""); break;
+  }
+  _design = keep;
+
+  uint8_t line[THUMB * 3];
+  const uint8_t ob = outside & 0xFF, og = (outside >> 8) & 0xFF, orr = (outside >> 16) & 0xFF;
+  for (int ty = THUMB - 1; ty >= 0; ty--) {
+    for (int tx = 0; tx < THUMB; tx++) {
+      int sx = tx * 2, sy = ty * 2;
+      int dx = sx + 1 - CX, dy = sy + 1 - CY;
+      uint8_t *p = &line[tx * 3];
+      if (dx * dx + dy * dy > 119 * 119) { p[0] = ob; p[1] = og; p[2] = orr; continue; }
+      uint32_t r = 0, g = 0, b = 0;
+      for (int k = 0; k < 4; k++) {
+        uint16_t c = _canvas.readPixel(sx + (k & 1), sy + (k >> 1));   // RGB565
+        r += ((c >> 11) & 0x1F) * 255 / 31;
+        g += ((c >> 5) & 0x3F) * 255 / 63;
+        b += (c & 0x1F) * 255 / 31;
+      }
+      p[0] = b / 4; p[1] = g / 4; p[2] = r / 4;   // BMP: B, G, R
+    }
+    row(ty, line, ud);
+  }
+}
+
 // --- Analog klassisch (Baustufe 1) ---
 void ClockFace::drawClassic(const tm &t, int ms, const String &info) {
   auto &g = _canvas;

@@ -18,6 +18,14 @@ public:
   // info: optionale Statuszeile (leer = keine).
   void drawClock(const tm &t, time_t epoch, int ms, const String &info);
 
+  // Vorschaubild für die Webseite: zeichnet ein Design in den Puffer (ohne Anzeige)
+  // und liefert es verkleinert (Faktor 2 -> 120x120) zeilenweise als RGB888.
+  // row(y, rgb, userdata) wird für y = 119 .. 0 aufgerufen (BMP-Reihenfolge).
+  // Danach zeichnet der nächste normale Frame die Anzeige wieder neu.
+  static constexpr int THUMB = 120;
+  void renderThumb(uint8_t design, uint32_t outside,
+                   void (*row)(int y, const uint8_t *bgr, void *ud), void *ud);
+
   // Button-Seiten. pressed = gedrückter Button (-1 = keiner),
   // status/statusColor = Rückmeldung in der Mitte (leer = Uhrzeit).
   // left = true: runde Buttons N/O/S/W (Index 0..3), sonst Viertel (Index 4..7).

@@ -1,5 +1,6 @@
 #include "settings.h"
 #include <Preferences.h>
+#include <esp_mac.h>
 
 static const char *NS = "runduhr";  // alter Name bleibt, damit gespeicherte Einstellungen erhalten bleiben
 
@@ -38,6 +39,23 @@ const TzEntry TIMEZONES[] = {
   {"Neuseeland/Auckland (NZST/NZDT)",                         "NZST-12NZDT,M9.5.0,M4.1.0/3"},
 };
 const int TIMEZONE_COUNT = sizeof(TIMEZONES) / sizeof(TIMEZONES[0]);
+
+String defaultHostname() {
+  uint8_t mac[6] = {0};
+  esp_read_mac(mac, ESP_MAC_WIFI_STA);
+  char buf[20];
+  snprintf(buf, sizeof(buf), "SmartKlokje-%02X%02X", mac[4], mac[5]);
+  return String(buf);
+}
+
+bool validHostname(const String &h) {
+  if (h.isEmpty() || h.length() > HOSTNAME_MAX) return false;
+  if (h[0] == '-' || h[h.length() - 1] == '-') return false;
+  for (char c : h) {
+    if (!(isalnum((unsigned char)c) || c == '-')) return false;
+  }
+  return true;
+}
 
 const char *buttonPosName(int i) {
   static const char *names[BUTTON_COUNT] = {
@@ -82,6 +100,12 @@ void load(Settings &s) {
   s.design = p.getUChar("design", DESIGN_CLASSIC);
   if (s.design >= DESIGN_COUNT) s.design = DESIGN_CLASSIC;
   s.rotation = p.getUChar("rot", 0) & 3;
+  TouchCfg td;
+  s.touch.swipeMin  = p.getUChar("tsw", td.swipeMin);
+  s.touch.tapMax    = p.getUChar("ttp", td.tapMax);
+  s.touch.releaseMs = p.getUChar("trl", td.releaseMs);
+  s.hostname = p.getString("host", "");
+  if (!validHostname(s.hostname)) s.hostname = defaultHostname();
   s.tz = p.getString("tz", TZ_DEFAULT);
   if (s.tz.isEmpty()) s.tz = TZ_DEFAULT;
   for (int i = 0; i < BUTTON_COUNT; i++) {
@@ -128,6 +152,22 @@ void saveTimezone(const String &tz) {
   Preferences p;
   p.begin(NS, false);
   p.putString("tz", tz);
+  p.end();
+}
+
+void saveHostname(const String &h) {
+  Preferences p;
+  p.begin(NS, false);
+  p.putString("host", h);
+  p.end();
+}
+
+void saveTouch(const TouchCfg &t) {
+  Preferences p;
+  p.begin(NS, false);
+  p.putUChar("tsw", t.swipeMin);
+  p.putUChar("ttp", t.tapMax);
+  p.putUChar("trl", t.releaseMs);
   p.end();
 }
 

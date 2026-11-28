@@ -6,11 +6,11 @@
   - WLAN-Zugangsdaten werden dauerhaft gespeichert (Preferences/NVS)
   - Klappt die Verbindung nicht, öffnet die Uhr den Access Point "Smart-Klokje-Setup"
     mit Einrichtungsseite (http://192.168.4.1)
-  - Design, Farben und Drehung (90°-Schritte) über die Webseite (http://smart-klokje.local/design)
+  - Design, Farben und Drehung (90°-Schritte) über die Webseite (http://SmartKlokje-XXXX.local/design)
   - Uhr: kurz tippen = IP-Adresse und Version 5 s einblenden, 5 s halten = Setup-Portal
   - Nach rechts wischen: linke Seite mit 4 runden Buttons (N/O/S/W)
     Nach links wischen:  rechte Seite mit 4 Vierteln (ab 12 Uhr)
-    Tippen auf einen Button sendet dessen URL (http://smart-klokje.local/buttons)
+    Tippen auf einen Button sendet dessen URL (http://SmartKlokje-XXXX.local/buttons)
   - Firmware-Update über die Webseite (/update), Fortschritt auf dem Display
   - Zurück zur Uhr: in Gegenrichtung wischen oder 20 s nichts tun
 */
@@ -31,8 +31,7 @@ static constexpr uint32_t INFO_SHOW_MS  = 5000;
 static constexpr uint32_t LONGPRESS_MS  = 5000;
 static constexpr uint32_t PAGE_IDLE_MS  = 20000;  // Button-Seite -> zurück zur Uhr
 static constexpr uint32_t STATUS_MS     = 1500;   // Rückmeldung nach Tippen
-static constexpr int      SWIPE_MIN_PX  = 45;
-static constexpr int      TAP_MAX_PX    = 25;
+// Schwellen für Wischen/Tippen kommen aus cfg.touch (Webseite /touch)
 
 static uint32_t lastFrame = 0;
 static uint32_t infoUntil = 0;
@@ -47,6 +46,7 @@ static uint32_t statusUntil = 0;
 
 // Touch-Zustand
 static bool     touchDown = false;
+static uint32_t touchLast = 0;        // letzter Zeitpunkt mit Berührung
 static bool     longPressHandled = false;
 static uint32_t touchStart = 0;
 static int32_t  tsx, tsy, tlx, tly;   // Start- und letzte Position
@@ -79,8 +79,15 @@ static void fireButton(int idx) {
 static void onRelease(uint32_t now) {
   int dx = tlx - tsx, dy = tly - tsy;
   int adx = abs(dx), ady = abs(dy);
+  uint32_t dur = touchLast - touchStart;
+  const TouchCfg &tc = cfg.touch;
+  char logLine[80];
 
-  if (adx >= SWIPE_MIN_PX && adx > ady + ady / 2) {
+  // Wischen: genug waagerechte Strecke und eher waagerecht als senkrecht
+  if (adx >= tc.swipeMin && adx > ady) {
+    snprintf(logLine, sizeof(logLine), "Wischen %s  dx=%d dy=%d  %u ms", dx > 0 ? "nach rechts" : "nach links",
+             dx, dy, (unsigned)dur);
+    net.logTouch(logLine);
     // Wischen: Finger nach rechts -> Seite links davon, Finger nach links -> Seite rechts
     pressedBtn = -1;
     if (!buttonPagesAvailable()) return;
@@ -96,9 +103,18 @@ static void onRelease(uint32_t now) {
     return;
   }
 
-  if (adx > TAP_MAX_PX || ady > TAP_MAX_PX) { pressedBtn = -1; return; }
+  if (adx > tc.tapMax || ady > tc.tapMax) {
+    snprintf(logLine, sizeof(logLine), "ignoriert (zwischen Tippen und Wischen)  dx=%d dy=%d  %u ms", dx, dy,
+             (unsigned)dur);
+    net.logTouch(logLine);
+    pressedBtn = -1;
+    return;
+  }
 
   // Tippen
+  snprintf(logLine, sizeof(logLine), "Tippen bei %d,%d  dx=%d dy=%d  %u ms", (int)tsx, (int)tsy, dx, dy,
+           (unsigned)dur);
+  net.logTouch(logLine);
   if (page == 0) {
     infoUntil = now + INFO_SHOW_MS;
     return;
@@ -120,20 +136,45 @@ static void handleTouch() {
     tsx = tlx = x;
     tsy = tly = y;
     lastInteraction = now;
+    touchLast = now;
     pressedBtn = (page != 0) ? ClockFace::hitTest(page < 0, x, y) : -1;
   } else if (pressed && touchDown) {
     tlx = x;
     tly = y;
-    if (abs(tlx - tsx) > TAP_MAX_PX || abs(tly - tsy) > TAP_MAX_PX) pressedBtn = -1;
+    touchLast = now;
+    if (abs(tlx - tsx) > cfg.touch.tapMax || abs(tly - tsy) > cfg.touch.tapMax) pressedBtn = -1;
     if (page == 0 && !longPressHandled && now - touchStart > LONGPRESS_MS &&
         net.mode() != NetManager::Mode::Portal) {
       longPressHandled = true;
       net.startPortal();
     }
-  } else if (!pressed && touchDown) {
+  } else if (!pressed && touchDown && now - touchLast >= cfg.touch.releaseMs) {
+    // Erst nach einer kurzen Pause gilt der Finger als losgelassen. Der CST816S liefert
+    // während einer Bewegung gelegentlich keine Daten; ohne diese Pause zerfiel ein
+    // Wischen in mehrere Tipper (besonders störend auf der Viertel-Seite, wo fast
+    // jede Stelle ein Button ist).
     touchDown = false;
     if (!longPressHandled) onRelease(now);
   }
+}
+
+// Vorschaubild als 24-Bit-BMP (120x120) direkt aus dem Zeichenpuffer streamen
+static void thumbRow(int, const uint8_t *bgr, void *ud) {
+  static_cast<WiFiClient *>(ud)->write(bgr, ClockFace::THUMB * 3);
+}
+
+static void sendThumb(uint8_t design, WebServer &srv) {
+  const uint32_t S = ClockFace::THUMB, img = S * S * 3, size = 54 + img;
+  uint8_t h[54] = {'B', 'M'};
+  auto put32 = [&](int o, uint32_t v) { for (int i = 0; i < 4; i++) h[o + i] = (v >> (8 * i)) & 0xFF; };
+  put32(2, size);  put32(10, 54); put32(14, 40); put32(18, S); put32(22, S);
+  h[26] = 1; h[28] = 24;  put32(34, img);
+  srv.sendHeader("Cache-Control", "max-age=86400");
+  srv.setContentLength(size);
+  srv.send(200, "image/bmp", "");
+  WiFiClient c = srv.client();
+  c.write(h, sizeof(h));
+  face.renderThumb(design, 0x1A1D23, thumbRow, &c);   // Außenfarbe = Kartenhintergrund der Webseite
 }
 
 static void drawOta() {
@@ -205,6 +246,7 @@ void setup() {
   face.begin();
 
   net.onOtaProgress(drawOta);
+  net.onThumb(sendThumb);
   net.begin();
 }
 
