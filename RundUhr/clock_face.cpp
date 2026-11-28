@@ -68,9 +68,16 @@ void ClockFace::fitText(const String &s, int x, int y, int maxW, const lgfx::IFo
   g.setTextSize(1.0f);
 }
 
+// Statuszeile; ein '\n' teilt sie in zwei Zeilen (z. B. IP-Adresse und Version).
 void ClockFace::infoLine(const String &info, int y) {
   if (!info.length()) return;
-  fitText(info, CX, y, 150, &fonts::Font2, _theme.ticks);
+  int nl = info.indexOf('\n');
+  if (nl < 0) {
+    fitText(info, CX, y, 150, &fonts::Font2, _theme.ticks);
+    return;
+  }
+  fitText(info.substring(0, nl), CX, y - 8, 150, &fonts::Font2, _theme.ticks);
+  fitText(info.substring(nl + 1), CX, y + 8, 150, &fonts::Font2, _theme.ticks);
 }
 
 // ---------------------------------------------------------------------------
@@ -304,30 +311,34 @@ void ClockFace::drawStacked(const tm &t, const String &info) {
 
   g.fillArc(CX, CY, 119, 116, 0, 360, th.ring);
 
+  // Mit Statuszeile rückt alles etwas nach oben, damit unten Platz bleibt.
+  bool hasInfo = info.length() > 0;
+  int yH = hasInfo ? 50 : 56, yM = hasInfo ? 108 : 120, yS = hasInfo ? 162 : 180;
+
   char buf[4];
   g.setFont(&fonts::Font7);
   g.setTextDatum(textdatum_t::middle_center);
 
-  g.setTextSize(1.15f);
+  g.setTextSize(hasInfo ? 1.05f : 1.15f);
   snprintf(buf, sizeof(buf), "%02d", t.tm_hour);
   g.setTextColor(th.hourHand);
-  g.drawString(buf, CX, 56);
+  g.drawString(buf, CX, yH);
 
   snprintf(buf, sizeof(buf), "%02d", t.tm_min);
   g.setTextColor(th.minuteHand);
-  g.drawString(buf, CX, 120);
+  g.drawString(buf, CX, yM);
 
-  g.setTextSize(0.9f);
+  g.setTextSize(hasInfo ? 0.8f : 0.9f);
   snprintf(buf, sizeof(buf), "%02d", t.tm_sec);
   g.setTextColor(th.secondHand);
-  g.drawString(buf, CX, 180);
+  g.drawString(buf, CX, yS);
   g.setTextSize(1.0f);
 
   // feine Trennlinien
-  g.drawFastHLine(CX - 30, 88, 60, th.ticks);
-  g.drawFastHLine(CX - 30, 152, 60, th.ticks);
+  g.drawFastHLine(CX - 30, (yH + yM) / 2, 60, th.ticks);
+  g.drawFastHLine(CX - 30, (yM + yS) / 2 + 2, 60, th.ticks);
 
-  if (info.length()) infoLine(info, 214);
+  if (hasInfo) infoLine(info, 206);
 }
 
 // --- Unix-Timestamp ---

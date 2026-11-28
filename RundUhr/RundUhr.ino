@@ -7,7 +7,7 @@
   - Klappt die Verbindung nicht, öffnet die Uhr den Access Point "Smart-Klokje-Setup"
     mit Einrichtungsseite (http://192.168.4.1)
   - Design, Farben und Drehung (90°-Schritte) über die Webseite (http://smart-klokje.local/design)
-  - Uhr: kurz tippen = IP-Adresse 5 s einblenden, 5 s halten = Setup-Portal
+  - Uhr: kurz tippen = IP-Adresse und Version 5 s einblenden, 5 s halten = Setup-Portal
   - Nach rechts wischen: linke Seite mit 4 runden Buttons (N/O/S/W)
     Nach links wischen:  rechte Seite mit 4 Vierteln (ab 12 Uhr)
     Tippen auf einen Button sendet dessen URL (http://smart-klokje.local/buttons)
@@ -185,7 +185,7 @@ static void render() {
   }
 
   String info;
-  if (now < infoUntil)                     info = net.ip();
+  if (now < infoUntil)                     info = net.ip() + "\nv" FW_VERSION;
   else if (WiFi.status() != WL_CONNECTED)  info = "WLAN getrennt";
   face.drawClock(lt, tv.tv_sec, tv.tv_usec / 1000, info);
 }

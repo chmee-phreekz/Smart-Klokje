@@ -2,6 +2,11 @@
   "chip": "ESP32-C3",
   "releases": [
     {
+      "name": "Smart-Klokje v2.11 (Version bei IP-Anzeige)",
+      "full": "Smart-Klokje-v2.11-full.bin",
+      "app": "Smart-Klokje-v2.11-app.bin"
+    },
+    {
       "name": "Smart-Klokje v2.10 (Drehung, Zeitzone, OTA-Update)",
       "full": "Smart-Klokje-v2.10-full.bin",
       "app": "Smart-Klokje-v2.10-app.bin"
