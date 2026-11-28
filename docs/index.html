@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RundUhr Web-Flasher</title>
+<meta name="description" content="Firmware per Browser (Web Serial) auf das ESP32-2424S012C-I spielen.">
+<style>
+  :root {
+    --bg: #f4f2ee;
+    --card: #ffffff;
+    --text: #1d1d1f;
+    --muted: #6b6b70;
+    --line: #e2dfd9;
+    --accent: #c2410c;
+    --accent-text: #ffffff;
+    --ok: #15803d;
+    --warn-bg: #fff4e5;
+    --warn-text: #8a4b00;
+    --err: #b91c1c;
+    --log-bg: #1b1b1d;
+    --log-text: #d8d8d8;
+    --radius: 14px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #141416;
+      --card: #1e1e21;
+      --text: #ececee;
+      --muted: #9a9aa2;
+      --line: #2f2f34;
+      --accent: #f97316;
+      --accent-text: #1a0f06;
+      --ok: #4ade80;
+      --warn-bg: #3a2a12;
+      --warn-text: #fbbf6a;
+      --err: #f87171;
+      --log-bg: #0d0d0f;
+      --log-text: #cfcfd4;
+    }
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html, body { margin: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  main { max-width: 720px; margin: 0 auto; padding: 32px 16px 64px; }
+  header { display: flex; gap: 16px; align-items: center; margin-bottom: 24px; }
+  .dial {
+    flex: none; width: 56px; height: 56px; border-radius: 50%;
+    background: var(--card); border: 3px solid var(--accent); position: relative;
+  }
+  .dial::before, .dial::after {
+    content: ""; position: absolute; left: 50%; bottom: 50%; background: var(--text);
+    transform-origin: bottom center; border-radius: 2px;
+  }
+  .dial::before { width: 3px; height: 16px; margin-left: -1.5px; transform: rotate(-60deg); }
+  .dial::after { width: 2px; height: 22px; margin-left: -1px; transform: rotate(40deg); background: var(--accent); }
+  h1 { font-size: 1.6rem; margin: 0; line-height: 1.2; }
+  header p { margin: 4px 0 0; color: var(--muted); }
+  section {
+    background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
+    padding: 20px; margin-bottom: 16px;
+  }
+  h2 { font-size: 1.05rem; margin: 0 0 12px; }
+  .step { color: var(--accent); font-weight: 700; margin-right: 6px; }
+  .notice {
+    background: var(--warn-bg); color: var(--warn-text); border-radius: 10px;
+    padding: 12px 14px; margin-bottom: 16px;
+  }
+  .choice {
+    display: flex; gap: 12px; align-items: flex-start; padding: 12px;
+    border: 1px solid var(--line); border-radius: 10px; margin-bottom: 8px; cursor: pointer;
+  }
+  .choice:has(input:checked) { border-color: var(--accent); }
+  .choice input { margin-top: 4px; accent-color: var(--accent); }
+  .choice strong { display: block; }
+  .choice small { color: var(--muted); display: block; }
+  code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: .9em; }
+  .custom { display: grid; gap: 10px; margin-top: 10px; }
+  .custom label { display: grid; gap: 4px; font-size: .9rem; color: var(--muted); }
+  input[type=file], input[type=text], select {
+    font: inherit; color: var(--text); background: var(--bg);
+    border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; width: 100%;
+  }
+  .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+  .check { display: flex; gap: 8px; align-items: flex-start; margin-top: 12px; }
+  .check input { margin-top: 5px; accent-color: var(--accent); }
+  .check small { color: var(--muted); display: block; }
+  button {
+    font: inherit; font-weight: 600; border: 0; border-radius: 10px; padding: 11px 18px; cursor: pointer;
+    background: var(--accent); color: var(--accent-text);
+  }
+  button.secondary { background: transparent; color: var(--text); border: 1px solid var(--line); }
+  button:disabled { opacity: .45; cursor: not-allowed; }
+  progress { width: 100%; height: 10px; accent-color: var(--accent); margin-top: 14px; }
+  #status { margin-top: 10px; font-weight: 600; min-height: 1.5em; }
+  #status.ok { color: var(--ok); }
+  #status.err { color: var(--err); }
+  pre#log {
+    background: var(--log-bg); color: var(--log-text); border-radius: 10px; padding: 12px;
+    height: 240px; overflow: auto; margin: 12px 0 0; font-size: 12.5px; white-space: pre-wrap; word-break: break-all;
+  }
+  ol { padding-left: 20px; margin: 0; }
+  ol li { margin-bottom: 6px; }
+  footer { color: var(--muted); font-size: .85rem; text-align: center; margin-top: 24px; }
+  footer a { color: inherit; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div class="dial" aria-hidden="true"></div>
+    <div>
+      <h1>RundUhr Web-Flasher</h1>
+      <p>Firmware direkt aus dem Browser auf das ESP32-2424S012C-I spielen.</p>
+    </div>
+  </header>
+
+  <div id="unsupported" class="notice" hidden>
+    Dieser Browser kann nicht auf USB-Geräte zugreifen. Bitte <strong>Chrome</strong>, <strong>Edge</strong> oder <strong>Opera</strong> am Computer verwenden (nicht Firefox, Safari oder Handy).
+  </div>
+  <div id="insecure" class="notice" hidden>
+    Die Seite muss über <strong>https://</strong> oder <code>http://localhost</code> geöffnet werden, sonst blockiert der Browser den USB-Zugriff.
+  </div>
+
+  <section>
+    <h2><span class="step">1</span>Firmware wählen</h2>
+    <div id="images"></div>
+    <label class="choice">
+      <input type="radio" name="image" value="custom">
+      <span><strong>Eigene .bin-Datei</strong><small>Zum Beispiel ein selbst gebautes Image aus PlatformIO.</small></span>
+    </label>
+    <div id="custom" class="custom" hidden>
+      <label>Datei
+        <input type="file" id="file" accept=".bin,application/octet-stream">
+      </label>
+      <label>Flash-Adresse
+        <select id="addrPreset">
+          <option value="0x0">0x0 – komplettes Image (Bootloader + App)</option>
+          <option value="0x10000">0x10000 – nur App (firmware.bin aus PlatformIO)</option>
+          <option value="other">andere Adresse …</option>
+        </select>
+      </label>
+      <label id="addrOtherWrap" hidden>Adresse (hex)
+        <input type="text" id="addrOther" value="0x0" spellcheck="false">
+      </label>
+    </div>
+    <label class="check">
+      <input type="checkbox" id="eraseAll">
+      <span>Flash vorher komplett löschen
+        <small>Löscht auch gespeicherte WLAN-Daten und Farben. Nur nötig, wenn das Board sich seltsam verhält.</small>
+      </span>
+    </label>
+  </section>
+
+  <section>
+    <h2><span class="step">2</span>Board verbinden und flashen</h2>
+    <ol>
+      <li>Board per USB-C an den Computer anschließen (Datenkabel, kein reines Ladekabel).</li>
+      <li>Auf <strong>Flashen</strong> klicken und im Fenster den Eintrag <em>USB JTAG/serial debug unit</em> bzw. <em>ESP32-C3</em> wählen.</li>
+      <li>Klappt die Verbindung nicht: <strong>BOOT</strong>-Taste gedrückt halten, kurz <strong>RST</strong> drücken, BOOT loslassen und erneut versuchen.</li>
+    </ol>
+    <div class="row" style="margin-top:16px">
+      <button id="flash">Flashen</button>
+      <button id="monitor" class="secondary">Serielle Ausgabe</button>
+      <button id="stop" class="secondary" hidden>Trennen</button>
+    </div>
+    <progress id="progress" value="0" max="100" hidden></progress>
+    <div id="status" role="status"></div>
+    <pre id="log" aria-label="Protokoll"></pre>
+  </section>
+
+  <footer>
+    Läuft komplett lokal im Browser über Web Serial und
+    <a href="https://github.com/espressif/esptool-js">esptool-js</a> 0.7.1 (Apache-2.0).
+  </footer>
+</main>
+<script type="module" src="flasher.js"></script>
+</body>
+</html>
