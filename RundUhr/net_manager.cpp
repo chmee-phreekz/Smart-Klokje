@@ -268,20 +268,20 @@ void NetManager::handleWifiForm() {
   b += "<button type=submit>Speichern &amp; neu starten</button></form>";
   b += "<form method=post action=/hostname><div class=box><h2>Gerätename im Netz</h2>"
        "<label for=h>Hostname</label><input id=h name=host maxlength=" + String(HOSTNAME_MAX) +
-       " required pattern=\"[a-z0-9]([a-z0-9\\-]*[a-z0-9])?\" value=\"" + htmlEscape(_s.hostname) + "\">"
-       "<small>Kleinbuchstaben, Ziffern und Bindestrich. Die Uhr ist danach unter "
-       "<b>http://&lt;name&gt;.local</b> erreichbar und erscheint so im Router. Standard: " +
-       String(HOSTNAME_DEFAULT) + "</small></div><button type=submit>Speichern &amp; neu starten</button></form>";
+       " pattern=\"[A-Za-z0-9]([A-Za-z0-9\\-]*[A-Za-z0-9])?\" value=\"" + htmlEscape(_s.hostname) + "\">"
+       "<small>Buchstaben, Ziffern und Bindestrich. Die Uhr ist danach unter "
+       "<b>http://&lt;name&gt;.local</b> erreichbar und erscheint so im Router. Leer lassen = Standard: " +
+       defaultHostname() + "</small></div><button type=submit>Speichern &amp; neu starten</button></form>";
   _server.send(200, "text/html; charset=utf-8", page(b));
 }
 
 void NetManager::handleHostSave() {
   String h = _server.arg("host");
   h.trim();
-  h.toLowerCase();
+  if (h.isEmpty()) h = defaultHostname();
   if (!validHostname(h)) {
     _server.send(400, "text/html; charset=utf-8",
-                 page("<h1>Fehler</h1><p>Ungültiger Name. Erlaubt sind a–z, 0–9 und Bindestrich "
+                 page("<h1>Fehler</h1><p>Ungültiger Name. Erlaubt sind A–Z, a–z, 0–9 und Bindestrich "
                       "(nicht am Anfang oder Ende), höchstens 32 Zeichen.</p><p><a href=/wifi>Zurück</a></p>"));
     return;
   }

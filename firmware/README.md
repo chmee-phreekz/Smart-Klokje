@@ -25,7 +25,7 @@ Komplett flashen (z. B. bei neuem Board):
 
     esptool.py --chip esp32c3 write_flash 0x0 Smart-Klokje-v2.13-full.bin
 
-**Ab v2.12 geht es auch ohne Kabel** (in v2.10 und v2.11 lehnt die Update-Seite wegen eines Fehlers jede Datei ab, dort einmal per USB/Web-Flasher auf v2.12 gehen): `http://smart-klokje.local/update` öffnen und die `…-app.bin` hochladen.
+**Ab v2.12 geht es auch ohne Kabel** (in v2.10 und v2.11 lehnt die Update-Seite wegen eines Fehlers jede Datei ab, dort einmal per USB/Web-Flasher auf v2.12 gehen): `http://SmartKlokje-XXXX.local/update` öffnen und die `…-app.bin` hochladen.
 
 **Wichtig nach einem Update über WLAN:** Die Uhr läuft dann eventuell aus dem zweiten App-Bereich (`app1`). Ein späteres USB-Update nur mit der App-Datei an `0x10000` würde dann ignoriert. Per USB deshalb die **-full.bin** an `0x0` flashen; sie setzt auch die Auswahl des App-Bereichs zurück. Einstellungen bleiben dabei erhalten.
 

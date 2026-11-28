@@ -6,11 +6,11 @@
   - WLAN-Zugangsdaten werden dauerhaft gespeichert (Preferences/NVS)
   - Klappt die Verbindung nicht, öffnet die Uhr den Access Point "Smart-Klokje-Setup"
     mit Einrichtungsseite (http://192.168.4.1)
-  - Design, Farben und Drehung (90°-Schritte) über die Webseite (http://smart-klokje.local/design)
+  - Design, Farben und Drehung (90°-Schritte) über die Webseite (http://SmartKlokje-XXXX.local/design)
   - Uhr: kurz tippen = IP-Adresse und Version 5 s einblenden, 5 s halten = Setup-Portal
   - Nach rechts wischen: linke Seite mit 4 runden Buttons (N/O/S/W)
     Nach links wischen:  rechte Seite mit 4 Vierteln (ab 12 Uhr)
-    Tippen auf einen Button sendet dessen URL (http://smart-klokje.local/buttons)
+    Tippen auf einen Button sendet dessen URL (http://SmartKlokje-XXXX.local/buttons)
   - Firmware-Update über die Webseite (/update), Fortschritt auf dem Display
   - Zurück zur Uhr: in Gegenrichtung wischen oder 20 s nichts tun
 */

@@ -34,9 +34,9 @@ extern const TzEntry TIMEZONES[];
 extern const int TIMEZONE_COUNT;
 static constexpr const char *TZ_DEFAULT = "CET-1CEST,M3.5.0,M10.5.0/3";   // Europa/Berlin
 static constexpr int TZ_MAX = 64;
-static constexpr const char *HOSTNAME_DEFAULT = "smart-klokje";
 static constexpr int HOSTNAME_MAX = 32;
-bool validHostname(const String &h);   // a-z, 0-9, '-', nicht am Anfang/Ende
+String defaultHostname();              // "SmartKlokje-" + letzte 4 Hex-Stellen der MAC, z. B. SmartKlokje-3A7F
+bool validHostname(const String &h);   // A-Z, a-z, 0-9, '-', nicht am Anfang/Ende
 
 // Touch-Buttons: 0..3 linke Seite (rund, N/O/S/W), 4..7 rechte Seite (Viertel ab 12 Uhr)
 static constexpr int BUTTON_COUNT = 8;

@@ -70,12 +70,12 @@ Die Pins stehen in `RundUhr/board.h`.
 | [LovyanGFX](https://github.com/lovyan03/LovyanGFX) | ab 1.2.0 (gebaut mit 1.3.0) | Displaytreiber GC9A01, Touchtreiber CST816S, Bildpuffer (Sprite), Schriften (FreeSans, 7-Segment), Kreise, Bögen und Zeiger mit Kantenglättung |
 | Arduino-ESP32 | 2.0.x (über `espressif32@6.9.0`) | Board-Unterstützung, bringt die übrigen Bibliotheken mit |
 
-Aus Arduino-ESP32 werden außerdem genutzt, ohne extra Installation: `WiFi`, `WebServer`, `DNSServer` (Captive Portal), `ESPmDNS` (`smart-klokje.local`), `Preferences` (Einstellungen im Flash), `HTTPClient` und `WiFiClientSecure` (Button-URLs per HTTP/HTTPS).
+Aus Arduino-ESP32 werden außerdem genutzt, ohne extra Installation: `WiFi`, `WebServer`, `DNSServer` (Captive Portal), `ESPmDNS` (`<hostname>.local`), `Preferences` (Einstellungen im Flash), `HTTPClient` und `WiFiClientSecure` (Button-URLs per HTTP/HTTPS).
 
 Mit PlatformIO werden alle Libraries über `platformio.ini` automatisch geladen. In der Arduino IDE muss nur LovyanGFX über den Bibliotheksverwalter installiert werden.
 
 ## Funktionen
-- 6 Zifferblatt-Designs, wählbar unter `http://smart-klokje.local/design` über Vorschaubilder, die die Uhr selbst in den eingestellten Farben zeichnet:
+- 6 Zifferblatt-Designs, wählbar unter `http://SmartKlokje-XXXX.local/design` über Vorschaubilder, die die Uhr selbst in den eingestellten Farben zeichnet:
   Analog klassisch, Analog modern, Analog Luxus (Taucheruhr-Stil mit Lünette und Datumsfenster),
   Digital hh:mm, Digital hh / mm / ss untereinander, Unix-Timestamp
 - Alle Farben frei wählbar (gleiche Seite), gelten für jedes Design
@@ -84,19 +84,19 @@ Mit PlatformIO werden alle Libraries über `platformio.ini` automatisch geladen.
   Nach links wischen → rechte Seite mit 4 Viertel-Kuchenstücken (12–3, 3–6, 6–9, 9–12 Uhr).
   In Gegenrichtung wischen oder 20 s nichts tun → zurück zur Uhr.
 - Tippen auf einen Button sendet dessen URL per HTTP/HTTPS (GET oder POST). Die Mitte zeigt kurz „OK“ oder den Fehler.
-- Belegung unter `http://smart-klokje.local/buttons`: Beschriftung, Farbe, GET/POST und URL für alle 8 Buttons, mit Test-Knopf.
+- Belegung unter `http://SmartKlokje-XXXX.local/buttons`: Beschriftung, Farbe, GET/POST und URL für alle 8 Buttons, mit Test-Knopf.
   Buttons ohne URL werden blass dargestellt. HTTPS-Zertifikate werden nicht geprüft.
-- **Firmware-Update über WLAN (OTA)** unter `http://smart-klokje.local/update`: die `…-app.bin` auswählen, hochladen, die Uhr installiert sie und startet neu. Einstellungen bleiben erhalten; schlägt es fehl, läuft die alte Firmware weiter. Die -full.bin wird abgelehnt.
+- **Firmware-Update über WLAN (OTA)** unter `http://SmartKlokje-XXXX.local/update`: die `…-app.bin` auswählen, hochladen, die Uhr installiert sie und startet neu. Einstellungen bleiben erhalten; schlägt es fehl, läuft die alte Firmware weiter. Die -full.bin wird abgelehnt.
 - **Touch justieren** unter `/touch`: Schwellen für Wischen und Tippen sowie die Loslass-Verzögerung (überbrückt Aussetzer des Touch-Chips) per Schieberegler, mit Live-Anzeige der letzten Gesten
-- **Hostname** unter `/wifi` frei wählbar (Standard `smart-klokje`, dann `http://<name>.local`)
+- **Hostname** unter `/wifi` frei wählbar. Standard ist `SmartKlokje-XXXX`, wobei XXXX die letzten 4 Stellen der MAC-Adresse sind (steht auf der Statusseite und im Router). Erreichbar unter `http://<name>.local`
 - Webseite im eigenen Layout (helles/dunkles Schema nach Systemeinstellung), komplett eingebettet, lädt nichts aus dem Internet
 - Firmware-Version auf Statusseite und in der Fußzeile jeder Webseite
 - Gleitender Sekundenzeiger, flackerfrei über einen Bildpuffer
-- Uhrzeit per NTP, Zeitzone unter `http://smart-klokje.local/zeit` wählbar (20 Zonen zur Auswahl oder eigene POSIX-Angabe, Standard Europa/Berlin), Sommer-/Winterzeit automatisch
+- Uhrzeit per NTP, Zeitzone unter `http://SmartKlokje-XXXX.local/zeit` wählbar (20 Zonen zur Auswahl oder eigene POSIX-Angabe, Standard Europa/Berlin), Sommer-/Winterzeit automatisch
 - WLAN-Zugangsdaten werden dauerhaft im Flash gespeichert
 - Keine oder falsche Zugangsdaten → nach 20 s öffnet die Uhr den Access Point **`Smart-Klokje-Setup`** (offen, ohne Passwort). Handy verbinden, die Einrichtungsseite öffnet sich meist von selbst, sonst `http://192.168.4.1` aufrufen. Netzwerk auswählen, Passwort eingeben, speichern: die Uhr startet neu und verbindet sich.
 - Ist niemand 5 min lang mit dem Setup-AP verbunden und es gibt gespeicherte Daten (z. B. Router war nur kurz aus), startet die Uhr neu und versucht es erneut.
-- Im normalen Betrieb ist die Uhr unter `http://smart-klokje.local` bzw. ihrer IP erreichbar (Status, Design & Farben, Buttons, Zeitzone, WLAN).
+- Im normalen Betrieb ist die Uhr unter `http://SmartKlokje-XXXX.local` bzw. ihrer IP erreichbar (Status, Design & Farben, Buttons, Zeitzone, WLAN).
 - Auf der Uhr kurz tippen: IP-Adresse und darunter die Versionsnummer werden 5 s eingeblendet
 - Auf der Uhr 5 s halten: Setup-AP manuell öffnen
 
@@ -128,6 +128,6 @@ Die Firmware-Version steht in `RundUhr/version.h` (`FW_VERSION`) und wird mit **
 
 ## Hinweise
 - Der Quellordner heißt weiterhin `RundUhr/` (die Arduino IDE verlangt, dass Ordner und `.ino` gleich heißen); die gespeicherten Einstellungen von v1 bleiben beim Update erhalten.
-- Steht die Anzeige gedreht, unter `http://smart-klokje.local/design` die Drehung einstellen.
+- Steht die Anzeige gedreht, unter `http://SmartKlokje-XXXX.local/design` die Drehung einstellen.
 - Serielle Ausgabe (115200 Baud) zeigt WLAN-Status, IP und Fehler.
 - Sind Wischrichtung oder Button-Treffer vertauscht (Touch anders ausgerichtet als das Display), gibt die serielle Ausgabe bei jedem Tipp die Koordinaten aus (`[Touch] Tipp x,y -> Button n`).

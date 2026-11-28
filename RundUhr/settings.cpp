@@ -1,5 +1,6 @@
 #include "settings.h"
 #include <Preferences.h>
+#include <esp_mac.h>
 
 static const char *NS = "runduhr";  // alter Name bleibt, damit gespeicherte Einstellungen erhalten bleiben
 
@@ -39,11 +40,19 @@ const TzEntry TIMEZONES[] = {
 };
 const int TIMEZONE_COUNT = sizeof(TIMEZONES) / sizeof(TIMEZONES[0]);
 
+String defaultHostname() {
+  uint8_t mac[6] = {0};
+  esp_read_mac(mac, ESP_MAC_WIFI_STA);
+  char buf[20];
+  snprintf(buf, sizeof(buf), "SmartKlokje-%02X%02X", mac[4], mac[5]);
+  return String(buf);
+}
+
 bool validHostname(const String &h) {
   if (h.isEmpty() || h.length() > HOSTNAME_MAX) return false;
   if (h[0] == '-' || h[h.length() - 1] == '-') return false;
   for (char c : h) {
-    if (!((c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '-')) return false;
+    if (!(isalnum((unsigned char)c) || c == '-')) return false;
   }
   return true;
 }
@@ -95,8 +104,8 @@ void load(Settings &s) {
   s.touch.swipeMin  = p.getUChar("tsw", td.swipeMin);
   s.touch.tapMax    = p.getUChar("ttp", td.tapMax);
   s.touch.releaseMs = p.getUChar("trl", td.releaseMs);
-  s.hostname = p.getString("host", HOSTNAME_DEFAULT);
-  if (!validHostname(s.hostname)) s.hostname = HOSTNAME_DEFAULT;
+  s.hostname = p.getString("host", "");
+  if (!validHostname(s.hostname)) s.hostname = defaultHostname();
   s.tz = p.getString("tz", TZ_DEFAULT);
   if (s.tz.isEmpty()) s.tz = TZ_DEFAULT;
   for (int i = 0; i < BUTTON_COUNT; i++) {
