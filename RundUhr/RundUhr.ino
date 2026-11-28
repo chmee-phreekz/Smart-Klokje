@@ -1,16 +1,17 @@
 /*
-  Smart-Klokje – Baustufe 2: 6 Designs, Swipe-Buttons mit URLs
+  Smart-Klokje (Version: version.h) – Baustufe 2: 6 Designs, Swipe-Buttons mit URLs
   Board: ESP32-2424S012C-I (ESP32-C3, 1,28" rundes GC9A01-Display 240x240, CST816S-Touch)
 
-  - Zeit per NTP, Zeitzone Europa/Berlin (Sommer-/Winterzeit automatisch)
+  - Zeit per NTP, Zeitzone über die Webseite wählbar (Standard Europa/Berlin)
   - WLAN-Zugangsdaten werden dauerhaft gespeichert (Preferences/NVS)
   - Klappt die Verbindung nicht, öffnet die Uhr den Access Point "Smart-Klokje-Setup"
     mit Einrichtungsseite (http://192.168.4.1)
-  - Design und Farben über die Webseite (http://smart-klokje.local/design)
+  - Design, Farben und Drehung (90°-Schritte) über die Webseite (http://smart-klokje.local/design)
   - Uhr: kurz tippen = IP-Adresse 5 s einblenden, 5 s halten = Setup-Portal
   - Nach rechts wischen: linke Seite mit 4 runden Buttons (N/O/S/W)
     Nach links wischen:  rechte Seite mit 4 Vierteln (ab 12 Uhr)
     Tippen auf einen Button sendet dessen URL (http://smart-klokje.local/buttons)
+  - Firmware-Update über die Webseite (/update), Fortschritt auf dem Display
   - Zurück zur Uhr: in Gegenrichtung wischen oder 20 s nichts tun
 */
 #include "board.h"
@@ -18,6 +19,7 @@
 #include "clock_face.h"
 #include "net_manager.h"
 #include "button_action.h"
+#include "version.h"
 
 static LGFX       tft;
 static Settings   cfg;
@@ -134,11 +136,22 @@ static void handleTouch() {
   }
 }
 
+static void drawOta() {
+  int p = net.otaPercent();
+  face.drawMessage("Update", "Neue Firmware", "wird installiert", p >= 0 ? String(p) + " %" : String("..."),
+                   "Nicht ausschalten!");
+}
+
 static void render() {
+  if (net.otaActive()) {
+    page = 0;
+    drawOta();
+    return;
+  }
   switch (net.mode()) {
     case NetManager::Mode::Connecting:
       page = 0;
-      face.drawMessage("WLAN", "Verbinde mit", cfg.wifiSsid, "...");
+      face.drawMessage("WLAN", "Verbinde mit", cfg.wifiSsid, "...", "v" FW_VERSION);
       return;
 
     case NetManager::Mode::Portal:
@@ -180,22 +193,25 @@ static void render() {
 void setup() {
   Serial.begin(115200);
   delay(200);
-  Serial.println("\n[Smart-Klokje] Start");
+  Serial.println("\n[Smart-Klokje] Start, Firmware v" FW_VERSION);
 
   settings::load(cfg);
 
   tft.init();
+  tft.setRotation(cfg.rotation);   // dreht auch die Touch-Koordinaten mit
   tft.setBrightness(200);
   face.setTheme(cfg.theme);
   face.setDesign(cfg.design);
   face.begin();
 
+  net.onOtaProgress(drawOta);
   net.begin();
 }
 
 void loop() {
   net.loop();
   if (net.takeDisplayChanged()) {
+    if (tft.getRotation() != cfg.rotation) tft.setRotation(cfg.rotation);
     face.setTheme(cfg.theme);
     face.setDesign(cfg.design);
   }

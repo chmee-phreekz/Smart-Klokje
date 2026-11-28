@@ -2,6 +2,11 @@
   "chip": "ESP32-C3",
   "releases": [
     {
+      "name": "Smart-Klokje v2.10 (Drehung, Zeitzone, OTA-Update)",
+      "full": "Smart-Klokje-v2.10-full.bin",
+      "app": "Smart-Klokje-v2.10-app.bin"
+    },
+    {
       "name": "Smart-Klokje v2 (6 Designs, Swipe-Buttons)",
       "full": "Smart-Klokje-v2-full.bin",
       "app": "Smart-Klokje-v2-app.bin"

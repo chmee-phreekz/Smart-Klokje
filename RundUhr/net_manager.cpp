@@ -2,9 +2,10 @@
 #include <ESPmDNS.h>
 #include <time.h>
 #include "button_action.h"
+#include "version.h"
+#include <Update.h>
+#include <esp_ota_ops.h>
 
-// Zeitzone Europa/Berlin inkl. Sommerzeit-Regel
-static const char *TZ_BERLIN = "CET-1CEST,M3.5.0,M10.5.0/3";
 
 static String htmlEscape(const String &in) {
   String o;
@@ -37,7 +38,8 @@ input[type=color]{padding:2px;height:40px}.row{display:flex;gap:8px;align-items:
 .sw{display:inline-block;width:14px;height:14px;border-radius:50%;vertical-align:middle;margin-right:6px}
 button.sec{background:#444;margin-top:8px}
 </style></head><body><main>)HTML";
-static const char PAGE_TAIL[] PROGMEM = "</main></body></html>";
+static const char PAGE_TAIL[] PROGMEM =
+    "<p><small>Smart-Klokje v" FW_VERSION "</small></p></main></body></html>";
 
 static String page(const String &body) {
   String s = FPSTR(PAGE_HEAD);
@@ -69,7 +71,7 @@ void NetManager::begin() {
 void NetManager::onConnected() {
   _mode = Mode::Connected;
   Serial.printf("[WLAN] Verbunden, IP %s\n", WiFi.localIP().toString().c_str());
-  configTzTime(TZ_BERLIN, "pool.ntp.org", "time.cloudflare.com", "ptbtime1.ptb.de");
+  configTzTime(_s.tz.c_str(), "pool.ntp.org", "time.cloudflare.com", "ptbtime1.ptb.de");
   if (MDNS.begin(HOSTNAME)) MDNS.addService("http", "tcp", 80);
   if (!_serverStarted) { _server.begin(); _serverStarted = true; }
 }
@@ -167,6 +169,10 @@ void NetManager::registerRoutes() {
   _server.on("/design", HTTP_POST, [this] { handleDesignSave(); });
   _server.on("/buttons", HTTP_GET, [this] { handleButtonsForm(); });
   _server.on("/buttons", HTTP_POST, [this] { handleButtonsSave(); });
+  _server.on("/zeit", HTTP_GET, [this] { handleTimeForm(); });
+  _server.on("/zeit", HTTP_POST, [this] { handleTimeSave(); });
+  _server.on("/update", HTTP_GET, [this] { handleUpdateForm(); });
+  _server.on("/update", HTTP_POST, [this] { handleUpdateDone(); }, [this] { handleUpdateUpload(); });
   _server.on("/test", HTTP_GET, [this] { handleButtonTest(); });
   _server.onNotFound([this] { handleNotFound(); });
 }
@@ -187,6 +193,7 @@ void NetManager::handleRoot() {
   if (_mode == Mode::Portal) { handleWifiForm(); return; }
 
   String b = "<h1>Smart-Klokje</h1><div class=box>";
+  b += "Firmware: <b>v" FW_VERSION "</b><br>";
   b += "WLAN: <b>" + htmlEscape(_s.wifiSsid) + "</b><br>";
   b += "IP: " + WiFi.localIP().toString() + "<br>";
   b += "Signal: " + String(WiFi.RSSI()) + " dBm<br>";
@@ -196,9 +203,12 @@ void NetManager::handleRoot() {
   char buf[32];
   strftime(buf, sizeof(buf), "%d.%m.%Y %H:%M:%S", &lt);
   b += "Uhrzeit: " + String(timeSynced() ? buf : "noch nicht synchronisiert") + "</div>";
-  b += "<div class=box>Design: <b>" + String(designName(_s.design)) + "</b></div>";
+  b += "<div class=box>Design: <b>" + String(designName(_s.design)) + "</b><br>Drehung: " +
+       String(_s.rotation * 90) + "°</div>";
   b += "<p><a href=/design>Design &amp; Farben</a></p>";
   b += "<p><a href=/buttons>Buttons &amp; URLs</a></p>";
+  b += "<p><a href=/zeit>Zeitzone</a></p>";
+  b += "<p><a href=/update>Firmware-Update</a></p>";
   b += "<p><a href=/wifi>WLAN ändern</a></p>";
   _server.send(200, "text/html; charset=utf-8", page(b));
 }
@@ -247,7 +257,7 @@ void NetManager::handleNotFound() {
 // --------------------------- Design & Farben ------------------------------
 
 static const char NAV[] PROGMEM =
-    "<nav><a href=/>Status</a><a href=/design>Design</a><a href=/buttons>Buttons</a></nav>";
+    "<nav><a href=/>Status</a><a href=/design>Design</a><a href=/buttons>Buttons</a><a href=/zeit>Zeitzone</a><a href=/update>Update</a></nav>";
 
 struct ColorField { const char *name; const char *label; uint32_t Theme::*field; };
 static const ColorField COLOR_FIELDS[] = {
@@ -285,6 +295,12 @@ void NetManager::handleDesignForm() {
     b += "<label class=radio><input type=radio name=design value=" + String(d) +
          (d == _s.design ? " checked" : "") + "> " + designName(d) + "</label>";
   }
+  b += "</div><div class=box><h2>Drehung</h2><select name=rot>";
+  for (uint8_t r = 0; r < 4; r++) {
+    b += "<option value=" + String(r) + (r == _s.rotation ? " selected" : "") + ">" +
+         String(r * 90) + "° im Uhrzeigersinn</option>";
+  }
+  b += "</select><p><small>Dreht Anzeige und Touch gemeinsam, z. B. wenn die Uhr anders eingebaut ist.</small></p>";
   b += "</div><div class=box><h2>Farben</h2><small>Gelten für alle Designs.</small>";
   for (auto &f : COLOR_FIELDS) {
     b += "<div class=row><span>" + String(f.label) + "</span><input type=color name=" + f.name +
@@ -301,6 +317,13 @@ void NetManager::handleDesignSave() {
     if (d >= 0 && d < DESIGN_COUNT && d != _s.design) {
       _s.design = d;
       settings::saveDesign(_s.design);
+    }
+  }
+  if (_server.hasArg("rot")) {
+    int r = _server.arg("rot").toInt();
+    if (r >= 0 && r < 4 && r != _s.rotation) {
+      _s.rotation = r;
+      settings::saveRotation(_s.rotation);
     }
   }
   if (_server.hasArg("reset")) {
@@ -377,4 +400,147 @@ void NetManager::handleButtonTest() {
   String text;
   int code = sendButtonRequest(_s.buttons[i], text);
   _server.send(200, "text/plain; charset=utf-8", text + (code > 0 ? "" : " (" + String(code) + ")"));
+}
+
+// --------------------------- Zeitzone -------------------------------------
+
+static bool validTz(const String &tz) {
+  if (tz.isEmpty() || tz.length() > TZ_MAX) return false;
+  for (char c : tz) {
+    if (!(isalnum((unsigned char)c) || strchr("+-:,./<>", c))) return false;
+  }
+  return isalpha((unsigned char)tz[0]) || tz[0] == '<';
+}
+
+void NetManager::handleTimeForm() {
+  if (captiveRedirect()) return;
+  String b = FPSTR(NAV);
+  b += "<h1>Zeitzone</h1><form method=post action=/zeit><div class=box>";
+  b += "<label for=z>Zeitzone</label><select id=z name=tz>";
+  bool known = false;
+  for (int i = 0; i < TIMEZONE_COUNT; i++) {
+    bool sel = _s.tz == TIMEZONES[i].posix;
+    known |= sel;
+    b += "<option value=\"" + String(TIMEZONES[i].posix) + "\"" + (sel ? " selected" : "") + ">" +
+         TIMEZONES[i].name + "</option>";
+  }
+  b += "<option value=\"\"" + String(known ? "" : " selected") + ">Eigene (unten eintragen)</option></select>";
+  b += "<label for=c>Eigene Zeitzone (POSIX-Format, optional)</label><input id=c name=custom maxlength=" +
+       String(TZ_MAX) + " placeholder=\"CET-1CEST,M3.5.0,M10.5.0/3\" value=\"" +
+       (known ? String() : htmlEscape(_s.tz)) + "\">";
+  b += "<p><small>Ein Eintrag hier hat Vorrang vor der Liste. Aktuell: <code>" + htmlEscape(_s.tz) +
+       "</code></small></p></div><button type=submit>Speichern</button></form>";
+  _server.send(200, "text/html; charset=utf-8", page(b));
+}
+
+void NetManager::handleTimeSave() {
+  String tz = _server.arg("custom");
+  tz.trim();
+  if (tz.isEmpty()) tz = _server.arg("tz");
+  if (!validTz(tz)) {
+    _server.send(400, "text/html; charset=utf-8",
+                 page("<h1>Fehler</h1><p>Ungültige Zeitzone.</p><p><a href=/zeit>Zurück</a></p>"));
+    return;
+  }
+  _s.tz = tz;
+  settings::saveTimezone(tz);
+  setenv("TZ", tz.c_str(), 1);   // sofort wirksam, NTP läuft unverändert weiter
+  tzset();
+  Serial.printf("[Zeit] Zeitzone: %s\n", tz.c_str());
+  _server.sendHeader("Location", "/zeit", true);
+  _server.send(303, "text/plain", "");
+}
+
+// --------------------------- OTA-Update -----------------------------------
+// Standard-Partitionstabelle: zwei App-Bereiche (app0/app1, je 1,25 MB). Das neue
+// Image wird in den gerade nicht laufenden Bereich geschrieben und erst nach
+// erfolgreicher Prüfung aktiviert. Bei Abbruch bleibt die alte Firmware aktiv.
+
+void NetManager::handleUpdateForm() {
+  if (captiveRedirect()) return;
+  const esp_partition_t *run = esp_ota_get_running_partition();
+  String b = FPSTR(NAV);
+  b += "<h1>Firmware-Update</h1><div class=box>Installiert: <b>v" FW_VERSION "</b><br>"
+       "Läuft aus Bereich: " + String(run ? run->label : "?") + "</div>";
+  b += "<div class=box><label for=f>Neue Firmware (<b>…-app.bin</b>, nicht die -full.bin)</label>"
+       "<input id=f type=file accept=.bin><button id=go type=button onclick=up()>Hochladen &amp; installieren</button>"
+       "<p id=st></p></div>";
+  b += "<p><small>Die Uhr startet danach neu. WLAN, Farben, Buttons und Zeitzone bleiben erhalten. "
+       "Schlägt das Update fehl, läuft die bisherige Firmware weiter.</small></p>";
+  b += "<script>function up(){var f=document.getElementById('f').files[0],st=document.getElementById('st');"
+       "if(!f){st.textContent='Bitte zuerst eine Datei wählen.';return}"
+       "if(/full/i.test(f.name)&&!confirm('Das sieht nach der -full.bin aus. Trotzdem senden?'))return;"
+       "document.getElementById('go').disabled=true;var fd=new FormData();fd.append('fw',f,f.name);"
+       "var x=new XMLHttpRequest();x.open('POST','/update?size='+f.size);"
+       "x.upload.onprogress=function(e){if(e.lengthComputable)st.textContent='Übertrage … '+Math.round(e.loaded*100/e.total)+' %'};"
+       "x.onload=function(){st.innerHTML=x.responseText;if(x.status==200)setTimeout(function(){location.href='/'},15000)};"
+       "x.onerror=function(){st.textContent='Verbindung abgebrochen.';document.getElementById('go').disabled=false};"
+       "x.send(fd)}</script>";
+  _server.send(200, "text/html; charset=utf-8", page(b));
+}
+
+void NetManager::handleUpdateUpload() {
+  HTTPUpload &up = _server.upload();
+  switch (up.status) {
+    case UPLOAD_FILE_START:
+      _otaError = "";
+      _otaActive = true;
+      _otaPercent = -1;
+      _otaTotal = _server.hasArg("size") ? _server.arg("size").toInt() : 0;
+      if (_otaTotal) _otaPercent = 0;
+      if (_otaCb) _otaCb();
+      Serial.printf("[OTA] Start: %s (%u Bytes)\n", up.filename.c_str(), (unsigned)_otaTotal);
+      if (!Update.begin(UPDATE_SIZE_UNKNOWN, U_FLASH)) _otaError = Update.errorString();
+      break;
+
+    case UPLOAD_FILE_WRITE:
+      if (_otaError.length()) break;
+      // Erster Block: nur App-Images annehmen (App-Beschreibung bei Offset 32, Magic 0xABCD5432).
+      if (up.totalSize == up.currentSize && up.currentSize >= 36) {
+        const uint8_t *d = up.buf;
+        if (d[0] != 0xE9 || d[32] != 0x32 || d[33] != 0x54 || d[34] != 0xCD || d[35] != 0xAB) {
+          _otaError = "Keine App-Firmware. Bitte die Datei ...-app.bin verwenden, nicht die -full.bin.";
+          Update.abort();
+          break;
+        }
+      }
+      if (Update.write(up.buf, up.currentSize) != up.currentSize) {
+        _otaError = Update.errorString();
+        Update.abort();
+        break;
+      }
+      if (_otaTotal) {
+        int p = min(100, (int)((uint64_t)up.totalSize * 100 / _otaTotal));
+        if (p != _otaPercent) { _otaPercent = p; if (_otaCb) _otaCb(); }
+      }
+      break;
+
+    case UPLOAD_FILE_END:
+      if (_otaError.isEmpty() && !Update.end(true)) _otaError = Update.errorString();
+      Serial.printf("[OTA] Ende: %u Bytes, %s\n", (unsigned)up.totalSize,
+                    _otaError.isEmpty() ? "OK" : _otaError.c_str());
+      if (_otaError.length()) _otaActive = false;
+      break;
+
+    case UPLOAD_FILE_ABORTED:
+      Update.abort();
+      _otaError = "Übertragung abgebrochen.";
+      _otaActive = false;
+      break;
+  }
+}
+
+void NetManager::handleUpdateDone() {
+  if (_otaError.length() || !Update.isFinished()) {
+    _otaActive = false;
+    _server.send(500, "text/html; charset=utf-8",
+                 "<b>Update fehlgeschlagen:</b> " + htmlEscape(_otaError.length() ? _otaError : String("unvollständig")) +
+                 "<br>Die bisherige Firmware läuft weiter.");
+    return;
+  }
+  _server.send(200, "text/html; charset=utf-8",
+               "<b>Update erfolgreich.</b> Die Uhr startet neu, diese Seite lädt in 15 s neu.");
+  _otaPercent = 100;
+  _restartPending = true;
+  _restartAt = millis() + 1500;
 }
