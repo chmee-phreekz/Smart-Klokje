@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Smart-Klokje Web-Flasher</title>
-<meta name="description" content="Firmware per Browser (Web Serial) auf das ESP32-2424S012C-I spielen.">
+<title>ESP Web-Flasher</title>
+<meta name="description" content="Firmware (.bin) per Browser (Web Serial) auf ESP32-Boards spielen.">
 <style>
   :root {
     --bg: #f4f2ee;
@@ -61,16 +61,18 @@
   }
   main { max-width: 720px; margin: 0 auto; padding: 32px 16px 64px; }
   header { display: flex; gap: 16px; align-items: center; margin-bottom: 24px; }
-  .dial {
-    flex: none; width: 56px; height: 56px; border-radius: 50%;
-    background: var(--card); border: 3px solid var(--accent); position: relative;
+  .chip {
+    flex: none; width: 56px; height: 56px; border-radius: 10px; position: relative;
+    border: 3px solid var(--accent); background: var(--card);
+    background-image: radial-gradient(circle at 50% 50%, var(--accent) 0 5px, transparent 6px);
   }
-  .dial::before, .dial::after {
-    content: ""; position: absolute; left: 50%; bottom: 50%; background: var(--text);
-    transform-origin: bottom center; border-radius: 2px;
+  .chip::before, .chip::after {
+    content: ""; position: absolute; background:
+      repeating-linear-gradient(90deg, var(--text) 0 4px, transparent 4px 10px);
+    left: 9px; right: 7px; height: 6px;
   }
-  .dial::before { width: 3px; height: 16px; margin-left: -1.5px; transform: rotate(-60deg); }
-  .dial::after { width: 2px; height: 22px; margin-left: -1px; transform: rotate(40deg); background: var(--accent); }
+  .chip::before { top: -10px; }
+  .chip::after { bottom: -10px; }
   h1 { font-size: 1.6rem; margin: 0; line-height: 1.2; }
   header p { margin: 4px 0 0; color: var(--muted); }
   section {
@@ -83,6 +85,7 @@
   .notice { background: var(--warn-bg); color: var(--warn-text); border-radius: 10px; padding: 12px 14px; margin-bottom: 16px; }
   code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: .9em; }
   small.help { color: var(--muted); display: block; }
+  p.help { color: var(--muted); font-size: .88rem; }
 
   /* Verbindungsanzeige */
   .conn {
@@ -128,6 +131,17 @@
     border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; width: 100%;
   }
   details { margin-top: 12px; }
+  .boardinfo { margin: 0; border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
+  .boardinfo summary { color: var(--text); font-weight: 600; }
+  .boardinfo dl { display: grid; grid-template-columns: minmax(120px, max-content) 1fr; gap: 4px 14px; margin: 10px 0; font-size: .88rem; }
+  .boardinfo dt { color: var(--muted); }
+  .boardinfo dd { margin: 0; word-break: break-word; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: .85rem; }
+  @media (max-width: 420px) { .boardinfo dl { grid-template-columns: 1fr; gap: 0; } .boardinfo dd { margin-bottom: 6px; } }
+  button.small { padding: 6px 12px; font-size: .85rem; }
+  select#chipSelect { margin-bottom: 0; }
+  table.addr { border-collapse: collapse; width: 100%; font-size: .85rem; }
+  table.addr th, table.addr td { text-align: left; padding: 5px 6px; border-bottom: 1px solid var(--line); }
+  table.addr th { color: var(--muted); font-weight: 600; }
   summary { cursor: pointer; color: var(--muted); font-size: .9rem; }
   details label { display: grid; gap: 4px; font-size: .9rem; color: var(--muted); margin-top: 8px; }
   .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
@@ -158,10 +172,10 @@
 <body>
 <main>
   <header>
-    <div class="dial" aria-hidden="true"></div>
+    <div class="chip" aria-hidden="true"></div>
     <div>
-      <h1>Smart-Klokje Web-Flasher</h1>
-      <p>Firmware direkt aus dem Browser auf das ESP32-2424S012C-I spielen.</p>
+      <h1>ESP Web-Flasher</h1>
+      <p>Eine .bin-Datei direkt aus dem Browser auf ein ESP32-Board spielen.</p>
     </div>
   </header>
 
@@ -179,18 +193,23 @@
       <span class="dot" aria-hidden="true"></span>
       <span>
         <strong id="connTitle">Nicht verbunden</strong>
-        <small id="connDetail">Board per USB-C anschließen und auf „Verbinden“ klicken.</small>
+        <small id="connDetail">Board per USB anschließen und auf „Verbinden“ klicken.</small>
       </span>
     </div>
-    <div class="row">
+    <details id="boardInfo" class="boardinfo" open hidden>
+      <summary>Board-Informationen</summary>
+      <dl id="boardInfoList"></dl>
+      <button id="copyInfo" class="secondary small" type="button">Kopieren</button>
+    </details>
+    <div class="row" style="margin-top:14px">
       <button id="connect">Verbinden</button>
       <button id="disconnect" class="secondary" hidden>Trennen</button>
     </div>
     <details>
       <summary>Board taucht nicht auf oder Verbindung schlägt fehl?</summary>
       <ol style="margin-top:8px">
-        <li>Ein Datenkabel verwenden, viele USB-C-Kabel laden nur.</li>
-        <li>Im Auswahlfenster <em>USB JTAG/serial debug unit</em> bzw. <em>ESP32-C3</em> wählen.</li>
+        <li>Ein Datenkabel verwenden, viele USB-Kabel laden nur.</li>
+        <li>Im Auswahlfenster den Port des Boards wählen, z. B. <em>USB JTAG/serial debug unit</em>, <em>CP210x</em> oder <em>CH340</em>.</li>
         <li><strong>BOOT</strong> gedrückt halten, kurz <strong>RST</strong> drücken, BOOT loslassen, erneut verbinden.</li>
         <li>Arduino IDE oder PlatformIO-Monitor schließen, der Port darf nur einmal offen sein.</li>
       </ol>
@@ -201,29 +220,40 @@
   <section>
     <h2><span class="step">2</span>Firmware wählen</h2>
 
-    <h3>Quelle</h3>
-    <div class="seg" role="radiogroup" aria-label="Quelle">
-      <label><input type="radio" name="source" value="builtin" checked>
-        <strong id="builtinName">Mitgelieferte Firmware</strong><small>Direkt von dieser Seite</small></label>
-      <label><input type="radio" name="source" value="local">
-        <strong>Eigene .bin-Datei</strong><small>Von deinem Computer auswählen</small></label>
-    </div>
-
-    <div id="filebox" class="filebox" hidden>
+    <h3>Datei</h3>
+    <div id="filebox" class="filebox">
       <input type="file" id="file" accept=".bin,application/octet-stream" aria-label=".bin-Datei auswählen">
       <small class="help" style="margin-top:6px">Oder die Datei hierher ziehen. Sie bleibt auf deinem Computer und wird nicht hochgeladen.</small>
       <div id="fileinfo" class="fileinfo" hidden></div>
     </div>
 
+    <h3>Chip</h3>
+    <select id="chipSelect" aria-label="Chip">
+      <option value="auto">Automatisch erkennen</option>
+    </select>
+    <details>
+      <summary>Warum spielt der Chip eine Rolle?</summary>
+      <p class="help" style="margin:8px 0">Der Bootloader liegt je nach Chip an einer anderen Flash-Adresse. Ein Full-Image (z. B. <code>merged.bin</code> / <code>factory.bin</code>) enthält diesen Versatz schon und kommt deshalb fast immer an <code>0x0</code>. Die App liegt bei allen Chips an <code>0x10000</code>. Die Seite erkennt den Chip beim Verbinden und prüft, ob die Datei dazu passt.</p>
+      <table class="addr">
+        <thead><tr><th>Chip</th><th>Bootloader</th><th>Full-Image</th><th>App</th></tr></thead>
+        <tbody>
+          <tr><td>ESP32, ESP32-S2</td><td><code>0x1000</code></td><td><code>0x0</code></td><td><code>0x10000</code></td></tr>
+          <tr><td>ESP32-C2, C3, C6, C61, H2, S3</td><td><code>0x0</code></td><td><code>0x0</code></td><td><code>0x10000</code></td></tr>
+          <tr><td>ESP32-C5, ESP32-P4</td><td><code>0x2000</code></td><td><code>0x0</code></td><td><code>0x10000</code></td></tr>
+        </tbody>
+      </table>
+      <p class="help" style="margin:8px 0 0">Beginnt eine Full-Datei ohne Füllbytes direkt mit dem Bootloader (ESP32, S2, C5, P4), schlägt die Seite automatisch die Bootloader-Adresse vor. ESP8266 wird nicht unterstützt.</p>
+    </details>
+
     <h3>Flash-Art</h3>
     <div class="seg" role="radiogroup" aria-label="Flash-Art">
       <label><input type="radio" name="mode" value="full" checked>
-        <strong>Full-Flash</strong><small>Bootloader + Partitionen + App an <code>0x0</code>. Für neue Boards.</small></label>
+        <strong>Full-Flash</strong><small>Komplettes Image (Bootloader + Partitionstabelle + App), meist an <code>0x0</code>. Für neue oder leere Boards.</small></label>
       <label><input type="radio" name="mode" value="app">
-        <strong>Nur App</strong><small>Nur die App an <code>0x10000</code>. Schnelles Update.</small></label>
+        <strong>App-Flash</strong><small>Nur die App an <code>0x10000</code>. Schnelles Update, Bootloader bleibt.</small></label>
     </div>
 
-    <details id="advanced" hidden>
+    <details id="advanced">
       <summary>Erweitert: andere Adresse</summary>
       <label>Adresse überschreiben (hex, leer = automatisch)
         <input type="text" id="addrOverride" placeholder="z. B. 0x8000" spellcheck="false">
@@ -233,7 +263,7 @@
     <label class="check">
       <input type="checkbox" id="eraseAll">
       <span>Flash vorher komplett löschen
-        <small class="help">Löscht auch gespeicherte WLAN-Daten und Farben. Nur nötig, wenn das Board sich seltsam verhält.</small>
+        <small class="help">Löscht auch alle gespeicherten Einstellungen (z. B. WLAN-Daten). Dauert länger.</small>
       </span>
     </label>
 
