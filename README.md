@@ -4,6 +4,74 @@ Firmware „Smart-Klokje“ (früher RundUhr) für das **ESP32-2424S012C-I** (ES
 
 ![Vorschau (PC-Simulation der Zeichenroutinen)](docs/vorschau-v2.png)
 
+## Eckdaten
+
+| | |
+|---|---|
+| Projekt | Smart-Klokje: WLAN-Uhr mit rundem Touchdisplay, 6 Zifferblättern und 8 frei belegbaren URL-Buttons |
+| Stand | Baustufe 2 (v2) |
+| Board | ESP32-2424S012C-I („1,28 Zoll ESP32 IPS Rundes Display ESP32-2424S012C-I“) |
+| Firmware | Arduino-Framework, gebaut mit PlatformIO (`espressif32@6.9.0` = Arduino-ESP32 2.0.17) |
+| Speicherbedarf v2 | ca. 1,13 MB Flash (86 % der App-Partition), ca. 45 KB RAM statisch + 115 KB Bildpuffer |
+| Bedienung | Touch (Tippen, Halten, Wischen) und Webseite im Heimnetz |
+
+## Hardware
+
+### Board ESP32-2424S012C-I
+| Merkmal | Wert |
+|---|---|
+| Modul | ESP32-C3-MINI-1U |
+| Prozessor | ESP32-C3, 32-Bit RISC-V, 1 Kern, bis 160 MHz |
+| RAM | 400 KB SRAM |
+| Flash | 4 MB |
+| Funk | WLAN 802.11 b/g/n (2,4 GHz), Bluetooth LE 5.0 |
+| USB | USB-C, direkt am ESP32-C3 (USB-Serial/JTAG, kein separater USB-Seriell-Chip) |
+| Versorgung | 5 V über USB-C oder LiPo-Akku (3,7 V) über 1,25-mm-Stecker (2-polig) |
+| Bedienelemente | Taster Reset und Boot, Ein/Aus-Schalter |
+| Erweiterung | 1,0-mm-Stecker (4-polig) mit 3,3 V, GND, TX, RX |
+
+### Display
+| Merkmal | Wert |
+|---|---|
+| Typ | 1,28" IPS-TFT, rund |
+| Auflösung | 240 × 240 Pixel |
+| Farben | 65 K (RGB565, 16 Bit) |
+| Controller | GC9A01, SPI (3-Draht, bis 80 MHz) |
+| Hintergrundbeleuchtung | per PWM dimmbar |
+
+### Touch
+| Merkmal | Wert |
+|---|---|
+| Typ | kapazitiv, 1 Finger |
+| Controller | CST816S, I²C-Adresse `0x15` |
+
+### Pinbelegung
+| Funktion | GPIO |
+|---|---|
+| LCD SCLK | 6 |
+| LCD MOSI | 7 |
+| LCD DC | 2 |
+| LCD CS | 10 |
+| LCD Backlight | 3 |
+| LCD Reset | – (nicht angeschlossen) |
+| Touch SDA | 4 |
+| Touch SCL | 5 |
+| Touch INT | 0 |
+| Touch RST | 1 |
+
+Die Pins stehen in `RundUhr/board.h`.
+
+## Benötigte Libraries
+
+| Library | Version | Wofür |
+|---|---|---|
+| [LovyanGFX](https://github.com/lovyan03/LovyanGFX) | ab 1.2.0 (gebaut mit 1.3.0) | Displaytreiber GC9A01, Touchtreiber CST816S, Bildpuffer (Sprite), Schriften (FreeSans, 7-Segment), Kreise, Bögen und Zeiger mit Kantenglättung |
+| Arduino-ESP32 | 2.0.x (über `espressif32@6.9.0`) | Board-Unterstützung, bringt die übrigen Bibliotheken mit |
+
+Aus Arduino-ESP32 werden außerdem genutzt, ohne extra Installation: `WiFi`, `WebServer`, `DNSServer` (Captive Portal), `ESPmDNS` (`smart-klokje.local`), `Preferences` (Einstellungen im Flash), `HTTPClient` und `WiFiClientSecure` (Button-URLs per HTTP/HTTPS).
+
+Mit PlatformIO werden alle Libraries über `platformio.ini` automatisch geladen. In der Arduino IDE muss nur LovyanGFX über den Bibliotheksverwalter installiert werden.
+
 ## Funktionen
 - 6 Zifferblatt-Designs, wählbar unter `http://smart-klokje.local/design`:
   Analog klassisch, Analog modern, Analog Luxus (Taucheruhr-Stil mit Lünette und Datumsfenster),
