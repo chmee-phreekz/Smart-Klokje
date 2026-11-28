@@ -85,11 +85,11 @@ Mit PlatformIO werden alle Libraries über `platformio.ini` automatisch geladen.
 - Belegung unter `http://smart-klokje.local/buttons`: Beschriftung, Farbe, GET/POST und URL für alle 8 Buttons, mit Test-Knopf.
   Buttons ohne URL werden blass dargestellt. HTTPS-Zertifikate werden nicht geprüft.
 - Gleitender Sekundenzeiger, flackerfrei über einen Bildpuffer
-- Uhrzeit per NTP, Zeitzone Europa/Berlin, Sommer-/Winterzeit automatisch
+- Uhrzeit per NTP, Zeitzone unter `http://smart-klokje.local/zeit` wählbar (20 Zonen zur Auswahl oder eigene POSIX-Angabe, Standard Europa/Berlin), Sommer-/Winterzeit automatisch
 - WLAN-Zugangsdaten werden dauerhaft im Flash gespeichert
 - Keine oder falsche Zugangsdaten → nach 20 s öffnet die Uhr den Access Point **`Smart-Klokje-Setup`** (offen, ohne Passwort). Handy verbinden, die Einrichtungsseite öffnet sich meist von selbst, sonst `http://192.168.4.1` aufrufen. Netzwerk auswählen, Passwort eingeben, speichern: die Uhr startet neu und verbindet sich.
 - Ist niemand 5 min lang mit dem Setup-AP verbunden und es gibt gespeicherte Daten (z. B. Router war nur kurz aus), startet die Uhr neu und versucht es erneut.
-- Im normalen Betrieb ist die Uhr unter `http://smart-klokje.local` bzw. ihrer IP erreichbar (Status, Design & Farben, Buttons, WLAN).
+- Im normalen Betrieb ist die Uhr unter `http://smart-klokje.local` bzw. ihrer IP erreichbar (Status, Design & Farben, Buttons, Zeitzone, WLAN).
 - Auf der Uhr kurz tippen: IP-Adresse wird 5 s eingeblendet
 - Auf der Uhr 5 s halten: Setup-AP manuell öffnen
 

@@ -28,6 +28,13 @@ enum Design : uint8_t {
 
 const char *designName(uint8_t d);
 
+// Zeitzonen-Auswahl für die Webseite (POSIX-TZ-Zeichenketten)
+struct TzEntry { const char *name; const char *posix; };
+extern const TzEntry TIMEZONES[];
+extern const int TIMEZONE_COUNT;
+static constexpr const char *TZ_DEFAULT = "CET-1CEST,M3.5.0,M10.5.0/3";   // Europa/Berlin
+static constexpr int TZ_MAX = 64;
+
 // Touch-Buttons: 0..3 linke Seite (rund, N/O/S/W), 4..7 rechte Seite (Viertel ab 12 Uhr)
 static constexpr int BUTTON_COUNT = 8;
 static constexpr int BUTTON_LABEL_MAX = 12;
@@ -48,6 +55,7 @@ struct Settings {
   String    wifiPass;
   Theme     theme;
   uint8_t   design = DESIGN_CLASSIC;
+  String    tz;             // POSIX-Zeitzone, z. B. "CET-1CEST,M3.5.0,M10.5.0/3"
   uint8_t   rotation = 0;   // Display-Drehung: 0..3 = 0°, 90°, 180°, 270° im Uhrzeigersinn
   ButtonCfg buttons[BUTTON_COUNT];
 };
@@ -58,6 +66,7 @@ namespace settings {
   void saveTheme(const Theme &t);
   void saveDesign(uint8_t d);
   void saveRotation(uint8_t r);
+  void saveTimezone(const String &tz);
   void saveButton(int i, const ButtonCfg &b);
   void clearAll();
 }

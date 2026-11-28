@@ -2,7 +2,7 @@
   "chip": "ESP32-C3",
   "releases": [
     {
-      "name": "Smart-Klokje v2.1 (Display-Drehung)",
+      "name": "Smart-Klokje v2.1 (Display-Drehung, Zeitzone)",
       "full": "Smart-Klokje-v2.1-full.bin",
       "app": "Smart-Klokje-v2.1-app.bin"
     },

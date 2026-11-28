@@ -3,8 +3,6 @@
 #include <time.h>
 #include "button_action.h"
 
-// Zeitzone Europa/Berlin inkl. Sommerzeit-Regel
-static const char *TZ_BERLIN = "CET-1CEST,M3.5.0,M10.5.0/3";
 
 static String htmlEscape(const String &in) {
   String o;
@@ -69,7 +67,7 @@ void NetManager::begin() {
 void NetManager::onConnected() {
   _mode = Mode::Connected;
   Serial.printf("[WLAN] Verbunden, IP %s\n", WiFi.localIP().toString().c_str());
-  configTzTime(TZ_BERLIN, "pool.ntp.org", "time.cloudflare.com", "ptbtime1.ptb.de");
+  configTzTime(_s.tz.c_str(), "pool.ntp.org", "time.cloudflare.com", "ptbtime1.ptb.de");
   if (MDNS.begin(HOSTNAME)) MDNS.addService("http", "tcp", 80);
   if (!_serverStarted) { _server.begin(); _serverStarted = true; }
 }
@@ -167,6 +165,8 @@ void NetManager::registerRoutes() {
   _server.on("/design", HTTP_POST, [this] { handleDesignSave(); });
   _server.on("/buttons", HTTP_GET, [this] { handleButtonsForm(); });
   _server.on("/buttons", HTTP_POST, [this] { handleButtonsSave(); });
+  _server.on("/zeit", HTTP_GET, [this] { handleTimeForm(); });
+  _server.on("/zeit", HTTP_POST, [this] { handleTimeSave(); });
   _server.on("/test", HTTP_GET, [this] { handleButtonTest(); });
   _server.onNotFound([this] { handleNotFound(); });
 }
@@ -200,6 +200,7 @@ void NetManager::handleRoot() {
        String(_s.rotation * 90) + "°</div>";
   b += "<p><a href=/design>Design &amp; Farben</a></p>";
   b += "<p><a href=/buttons>Buttons &amp; URLs</a></p>";
+  b += "<p><a href=/zeit>Zeitzone</a></p>";
   b += "<p><a href=/wifi>WLAN ändern</a></p>";
   _server.send(200, "text/html; charset=utf-8", page(b));
 }
@@ -248,7 +249,7 @@ void NetManager::handleNotFound() {
 // --------------------------- Design & Farben ------------------------------
 
 static const char NAV[] PROGMEM =
-    "<nav><a href=/>Status</a><a href=/design>Design</a><a href=/buttons>Buttons</a></nav>";
+    "<nav><a href=/>Status</a><a href=/design>Design</a><a href=/buttons>Buttons</a><a href=/zeit>Zeitzone</a></nav>";
 
 struct ColorField { const char *name; const char *label; uint32_t Theme::*field; };
 static const ColorField COLOR_FIELDS[] = {
@@ -391,4 +392,53 @@ void NetManager::handleButtonTest() {
   String text;
   int code = sendButtonRequest(_s.buttons[i], text);
   _server.send(200, "text/plain; charset=utf-8", text + (code > 0 ? "" : " (" + String(code) + ")"));
+}
+
+// --------------------------- Zeitzone -------------------------------------
+
+static bool validTz(const String &tz) {
+  if (tz.isEmpty() || tz.length() > TZ_MAX) return false;
+  for (char c : tz) {
+    if (!(isalnum((unsigned char)c) || strchr("+-:,./<>", c))) return false;
+  }
+  return isalpha((unsigned char)tz[0]) || tz[0] == '<';
+}
+
+void NetManager::handleTimeForm() {
+  if (captiveRedirect()) return;
+  String b = FPSTR(NAV);
+  b += "<h1>Zeitzone</h1><form method=post action=/zeit><div class=box>";
+  b += "<label for=z>Zeitzone</label><select id=z name=tz>";
+  bool known = false;
+  for (int i = 0; i < TIMEZONE_COUNT; i++) {
+    bool sel = _s.tz == TIMEZONES[i].posix;
+    known |= sel;
+    b += "<option value=\"" + String(TIMEZONES[i].posix) + "\"" + (sel ? " selected" : "") + ">" +
+         TIMEZONES[i].name + "</option>";
+  }
+  b += "<option value=\"\"" + String(known ? "" : " selected") + ">Eigene (unten eintragen)</option></select>";
+  b += "<label for=c>Eigene Zeitzone (POSIX-Format, optional)</label><input id=c name=custom maxlength=" +
+       String(TZ_MAX) + " placeholder=\"CET-1CEST,M3.5.0,M10.5.0/3\" value=\"" +
+       (known ? String() : htmlEscape(_s.tz)) + "\">";
+  b += "<p><small>Ein Eintrag hier hat Vorrang vor der Liste. Aktuell: <code>" + htmlEscape(_s.tz) +
+       "</code></small></p></div><button type=submit>Speichern</button></form>";
+  _server.send(200, "text/html; charset=utf-8", page(b));
+}
+
+void NetManager::handleTimeSave() {
+  String tz = _server.arg("custom");
+  tz.trim();
+  if (tz.isEmpty()) tz = _server.arg("tz");
+  if (!validTz(tz)) {
+    _server.send(400, "text/html; charset=utf-8",
+                 page("<h1>Fehler</h1><p>Ungültige Zeitzone.</p><p><a href=/zeit>Zurück</a></p>"));
+    return;
+  }
+  _s.tz = tz;
+  settings::saveTimezone(tz);
+  setenv("TZ", tz.c_str(), 1);   // sofort wirksam, NTP läuft unverändert weiter
+  tzset();
+  Serial.printf("[Zeit] Zeitzone: %s\n", tz.c_str());
+  _server.sendHeader("Location", "/zeit", true);
+  _server.send(303, "text/plain", "");
 }

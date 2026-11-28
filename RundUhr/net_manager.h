@@ -45,6 +45,8 @@ private:
   void handleButtonsForm();
   void handleButtonsSave();
   void handleButtonTest();
+  void handleTimeForm();
+  void handleTimeSave();
   bool captiveRedirect();
 
   Settings &_s;

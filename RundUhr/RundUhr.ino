@@ -2,7 +2,7 @@
   Smart-Klokje – Baustufe 2: 6 Designs, Swipe-Buttons mit URLs
   Board: ESP32-2424S012C-I (ESP32-C3, 1,28" rundes GC9A01-Display 240x240, CST816S-Touch)
 
-  - Zeit per NTP, Zeitzone Europa/Berlin (Sommer-/Winterzeit automatisch)
+  - Zeit per NTP, Zeitzone über die Webseite wählbar (Standard Europa/Berlin)
   - WLAN-Zugangsdaten werden dauerhaft gespeichert (Preferences/NVS)
   - Klappt die Verbindung nicht, öffnet die Uhr den Access Point "Smart-Klokje-Setup"
     mit Einrichtungsseite (http://192.168.4.1)

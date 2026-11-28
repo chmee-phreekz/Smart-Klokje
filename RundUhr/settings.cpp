@@ -15,6 +15,30 @@ const char *designName(uint8_t d) {
   }
 }
 
+const TzEntry TIMEZONES[] = {
+  {"Europa/Berlin, Wien, Zürich, Amsterdam, Paris (MEZ/MESZ)", "CET-1CEST,M3.5.0,M10.5.0/3"},
+  {"Europa/London, Dublin (GMT/BST)",                        "GMT0BST,M3.5.0/1,M10.5.0"},
+  {"Europa/Lissabon, Kanaren (WEZ/WESZ)",                     "WET0WEST,M3.5.0/1,M10.5.0"},
+  {"Europa/Helsinki, Athen, Kiew (OEZ/OESZ)",                 "EET-2EEST,M3.5.0/3,M10.5.0/4"},
+  {"Europa/Istanbul (UTC+3)",                                 "<+03>-3"},
+  {"Europa/Moskau (UTC+3)",                                   "MSK-3"},
+  {"UTC",                                                     "UTC0"},
+  {"Amerika/New York (Eastern)",                              "EST5EDT,M3.2.0,M11.1.0"},
+  {"Amerika/Chicago (Central)",                               "CST6CDT,M3.2.0,M11.1.0"},
+  {"Amerika/Denver (Mountain)",                               "MST7MDT,M3.2.0,M11.1.0"},
+  {"Amerika/Phoenix (ohne Sommerzeit)",                       "MST7"},
+  {"Amerika/Los Angeles (Pacific)",                           "PST8PDT,M3.2.0,M11.1.0"},
+  {"Amerika/São Paulo (UTC-3)",                               "<-03>3"},
+  {"Asien/Dubai (UTC+4)",                                     "<+04>-4"},
+  {"Asien/Indien (UTC+5:30)",                                 "IST-5:30"},
+  {"Asien/Bangkok (UTC+7)",                                   "<+07>-7"},
+  {"Asien/China, Singapur (UTC+8)",                           "CST-8"},
+  {"Asien/Tokio (UTC+9)",                                     "JST-9"},
+  {"Australien/Sydney (AEST/AEDT)",                           "AEST-10AEDT,M10.1.0,M4.1.0/3"},
+  {"Neuseeland/Auckland (NZST/NZDT)",                         "NZST-12NZDT,M9.5.0,M4.1.0/3"},
+};
+const int TIMEZONE_COUNT = sizeof(TIMEZONES) / sizeof(TIMEZONES[0]);
+
 const char *buttonPosName(int i) {
   static const char *names[BUTTON_COUNT] = {
     "Links: oben (N)",       "Links: rechts (O)",
@@ -58,6 +82,8 @@ void load(Settings &s) {
   s.design = p.getUChar("design", DESIGN_CLASSIC);
   if (s.design >= DESIGN_COUNT) s.design = DESIGN_CLASSIC;
   s.rotation = p.getUChar("rot", 0) & 3;
+  s.tz = p.getString("tz", TZ_DEFAULT);
+  if (s.tz.isEmpty()) s.tz = TZ_DEFAULT;
   for (int i = 0; i < BUTTON_COUNT; i++) {
     ButtonCfg d = defaultButton(i);
     ButtonCfg &b = s.buttons[i];
@@ -95,6 +121,13 @@ void saveRotation(uint8_t r) {
   Preferences p;
   p.begin(NS, false);
   p.putUChar("rot", r & 3);
+  p.end();
+}
+
+void saveTimezone(const String &tz) {
+  Preferences p;
+  p.begin(NS, false);
+  p.putString("tz", tz);
   p.end();
 }
 

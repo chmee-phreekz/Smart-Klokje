@@ -4,7 +4,7 @@ Gebaut mit `pio run` (espressif32@6.9.0, Board esp32-c3-devkitm-1, 4 MB Flash).
 
 | Datei | Inhalt | Flash-Adresse |
 |---|---|---|
-| `Smart-Klokje-v2.1-full.bin` | v2.1 (Display-Drehung): komplett | `0x0` |
+| `Smart-Klokje-v2.1-full.bin` | v2.1 (Display-Drehung, Zeitzone): komplett | `0x0` |
 | `Smart-Klokje-v2.1-app.bin` | v2.1: nur die App | `0x10000` |
 | `Smart-Klokje-v2-full.bin` | v2: Bootloader + Partitionstabelle + boot_app0 + App | `0x0` |
 | `Smart-Klokje-v2-app.bin` | v2: nur die App | `0x10000` |
