@@ -48,6 +48,7 @@ struct Settings {
   String    wifiPass;
   Theme     theme;
   uint8_t   design = DESIGN_CLASSIC;
+  uint8_t   rotation = 0;   // Display-Drehung: 0..3 = 0°, 90°, 180°, 270° im Uhrzeigersinn
   ButtonCfg buttons[BUTTON_COUNT];
 };
 
@@ -56,6 +57,7 @@ namespace settings {
   void saveWifi(const String &ssid, const String &pass);
   void saveTheme(const Theme &t);
   void saveDesign(uint8_t d);
+  void saveRotation(uint8_t r);
   void saveButton(int i, const ButtonCfg &b);
   void clearAll();
 }

@@ -6,7 +6,7 @@
   - WLAN-Zugangsdaten werden dauerhaft gespeichert (Preferences/NVS)
   - Klappt die Verbindung nicht, öffnet die Uhr den Access Point "Smart-Klokje-Setup"
     mit Einrichtungsseite (http://192.168.4.1)
-  - Design und Farben über die Webseite (http://smart-klokje.local/design)
+  - Design, Farben und Drehung (90°-Schritte) über die Webseite (http://smart-klokje.local/design)
   - Uhr: kurz tippen = IP-Adresse 5 s einblenden, 5 s halten = Setup-Portal
   - Nach rechts wischen: linke Seite mit 4 runden Buttons (N/O/S/W)
     Nach links wischen:  rechte Seite mit 4 Vierteln (ab 12 Uhr)
@@ -185,6 +185,7 @@ void setup() {
   settings::load(cfg);
 
   tft.init();
+  tft.setRotation(cfg.rotation);   // dreht auch die Touch-Koordinaten mit
   tft.setBrightness(200);
   face.setTheme(cfg.theme);
   face.setDesign(cfg.design);
@@ -196,6 +197,7 @@ void setup() {
 void loop() {
   net.loop();
   if (net.takeDisplayChanged()) {
+    if (tft.getRotation() != cfg.rotation) tft.setRotation(cfg.rotation);
     face.setTheme(cfg.theme);
     face.setDesign(cfg.design);
   }

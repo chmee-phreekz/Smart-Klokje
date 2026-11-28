@@ -77,6 +77,7 @@ Mit PlatformIO werden alle Libraries über `platformio.ini` automatisch geladen.
   Analog klassisch, Analog modern, Analog Luxus (Taucheruhr-Stil mit Lünette und Datumsfenster),
   Digital hh:mm, Digital hh / mm / ss untereinander, Unix-Timestamp
 - Alle Farben frei wählbar (gleiche Seite), gelten für jedes Design
+- Display-Drehung in 90°-Schritten (gleiche Seite), Touch und Wischrichtungen drehen automatisch mit
 - **Swipe-Buttons:** Auf der Uhr nach rechts wischen → linke Seite mit 4 runden Buttons (oben/rechts/unten/links).
   Nach links wischen → rechte Seite mit 4 Viertel-Kuchenstücken (12–3, 3–6, 6–9, 9–12 Uhr).
   In Gegenrichtung wischen oder 20 s nichts tun → zurück zur Uhr.
@@ -117,6 +118,6 @@ Falls das Board nicht in den Upload-Modus geht: **Boot** gedrückt halten, kurz 
 
 ## Hinweise
 - Der Quellordner heißt weiterhin `RundUhr/` (die Arduino IDE verlangt, dass Ordner und `.ino` gleich heißen); die gespeicherten Einstellungen von v1 bleiben beim Update erhalten.
-- Steht die Anzeige gedreht, in `setup()` nach `tft.init()` z. B. `tft.setRotation(2);` ergänzen.
+- Steht die Anzeige gedreht, unter `http://smart-klokje.local/design` die Drehung einstellen.
 - Serielle Ausgabe (115200 Baud) zeigt WLAN-Status, IP und Fehler.
 - Sind Wischrichtung oder Button-Treffer vertauscht (Touch anders ausgerichtet als das Display), gibt die serielle Ausgabe bei jedem Tipp die Koordinaten aus (`[Touch] Tipp x,y -> Button n`).

@@ -196,7 +196,8 @@ void NetManager::handleRoot() {
   char buf[32];
   strftime(buf, sizeof(buf), "%d.%m.%Y %H:%M:%S", &lt);
   b += "Uhrzeit: " + String(timeSynced() ? buf : "noch nicht synchronisiert") + "</div>";
-  b += "<div class=box>Design: <b>" + String(designName(_s.design)) + "</b></div>";
+  b += "<div class=box>Design: <b>" + String(designName(_s.design)) + "</b><br>Drehung: " +
+       String(_s.rotation * 90) + "°</div>";
   b += "<p><a href=/design>Design &amp; Farben</a></p>";
   b += "<p><a href=/buttons>Buttons &amp; URLs</a></p>";
   b += "<p><a href=/wifi>WLAN ändern</a></p>";
@@ -285,6 +286,12 @@ void NetManager::handleDesignForm() {
     b += "<label class=radio><input type=radio name=design value=" + String(d) +
          (d == _s.design ? " checked" : "") + "> " + designName(d) + "</label>";
   }
+  b += "</div><div class=box><h2>Drehung</h2><select name=rot>";
+  for (uint8_t r = 0; r < 4; r++) {
+    b += "<option value=" + String(r) + (r == _s.rotation ? " selected" : "") + ">" +
+         String(r * 90) + "° im Uhrzeigersinn</option>";
+  }
+  b += "</select><p><small>Dreht Anzeige und Touch gemeinsam, z. B. wenn die Uhr anders eingebaut ist.</small></p>";
   b += "</div><div class=box><h2>Farben</h2><small>Gelten für alle Designs.</small>";
   for (auto &f : COLOR_FIELDS) {
     b += "<div class=row><span>" + String(f.label) + "</span><input type=color name=" + f.name +
@@ -301,6 +308,13 @@ void NetManager::handleDesignSave() {
     if (d >= 0 && d < DESIGN_COUNT && d != _s.design) {
       _s.design = d;
       settings::saveDesign(_s.design);
+    }
+  }
+  if (_server.hasArg("rot")) {
+    int r = _server.arg("rot").toInt();
+    if (r >= 0 && r < 4 && r != _s.rotation) {
+      _s.rotation = r;
+      settings::saveRotation(_s.rotation);
     }
   }
   if (_server.hasArg("reset")) {

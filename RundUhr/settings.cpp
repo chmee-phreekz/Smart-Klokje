@@ -57,6 +57,7 @@ void load(Settings &s) {
   }
   s.design = p.getUChar("design", DESIGN_CLASSIC);
   if (s.design >= DESIGN_COUNT) s.design = DESIGN_CLASSIC;
+  s.rotation = p.getUChar("rot", 0) & 3;
   for (int i = 0; i < BUTTON_COUNT; i++) {
     ButtonCfg d = defaultButton(i);
     ButtonCfg &b = s.buttons[i];
@@ -87,6 +88,13 @@ void saveDesign(uint8_t d) {
   Preferences p;
   p.begin(NS, false);
   p.putUChar("design", d);
+  p.end();
+}
+
+void saveRotation(uint8_t r) {
+  Preferences p;
+  p.begin(NS, false);
+  p.putUChar("rot", r & 3);
   p.end();
 }
 
