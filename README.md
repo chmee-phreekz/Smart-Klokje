@@ -1,4 +1,6 @@
-# Smart-Klokje – Baustufe 2: 6 Designs und Swipe-Buttons
+# Smart-Klokje v2.10
+
+**Aktuelle Version: v2.10** · Baustufe 2: 6 Designs, Swipe-Buttons, OTA-Update
 
 Firmware „Smart-Klokje“ (früher RundUhr) für das **ESP32-2424S012C-I** (ESP32-C3, 1,28" rundes GC9A01-Display 240×240, CST816S-Touch).
 
@@ -119,7 +121,7 @@ Falls das Board nicht in den Upload-Modus geht: **Boot** gedrückt halten, kurz 
 | `net_manager.*` | WLAN, Setup-AP mit Captive Portal, Webserver mit allen Seiten |
 
 ## Versionsnummer
-Die Firmware-Version steht in `RundUhr/version.h` (`FW_VERSION`) und wird mit **jedem Pull Request um 1 erhöht** (2.10 → 2.11 → 2.12 …). Eine neue Baustufe bekommt eine neue Hauptversion (3.0). Die Firmware-Dateien in `firmware/` tragen dieselbe Nummer. Angezeigt wird die Version auf der Statusseite, in der Fußzeile jeder Webseite, beim WLAN-Verbindungsaufbau auf dem Display und in der seriellen Ausgabe.
+Die Firmware-Version steht in `RundUhr/version.h` (`FW_VERSION`) und wird mit **jedem Pull Request um 1 erhöht** (2.10 → 2.11 → 2.12 …). Eine neue Baustufe bekommt eine neue Hauptversion (3.0). Bei jedem Versionssprung werden mit angepasst: die Überschrift und die Zeile „Aktuelle Version“ oben in dieser README, die Zeile „Stand“ in den Eckdaten und die Namen der Firmware-Dateien in `firmware/`. Angezeigt wird die Version auf der Statusseite, in der Fußzeile jeder Webseite, beim WLAN-Verbindungsaufbau auf dem Display und in der seriellen Ausgabe.
 
 ## Hinweise
 - Der Quellordner heißt weiterhin `RundUhr/` (die Arduino IDE verlangt, dass Ordner und `.ino` gleich heißen); die gespeicherten Einstellungen von v1 bleiben beim Update erhalten.
