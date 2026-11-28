@@ -7,8 +7,10 @@
 // und schiebt ihn als Ganzes aufs Display -> flackerfrei.
 class ClockFace {
 public:
-  explicit ClockFace(LGFX &tft) : _tft(tft), _canvas(&tft) {}
+  ClockFace() = default;
 
+  // Holt sich den Bildpuffer vom Board und richtet den Maßstab ein
+  // (alle Maße sind für 240x240 entworfen und werden auf die Displaygröße umgerechnet).
   bool begin();
   void setTheme(const Theme &t) { _theme = t; }
   void setDesign(uint8_t d) { _design = d < DESIGN_COUNT ? d : DESIGN_CLASSIC; }
@@ -19,7 +21,7 @@ public:
   void drawClock(const tm &t, time_t epoch, int ms, const String &info);
 
   // Vorschaubild für die Webseite: zeichnet ein Design in den Puffer (ohne Anzeige)
-  // und liefert es verkleinert (Faktor 2 -> 120x120) zeilenweise als RGB888.
+  // und liefert es verkleinert auf 120x120 (Faktor 2 bei 240, 3 bei 360) zeilenweise als RGB888.
   // row(y, rgb, userdata) wird für y = 119 .. 0 aufgerufen (BMP-Reihenfolge).
   // Danach zeichnet der nächste normale Frame die Anzeige wieder neu.
   static constexpr int THUMB = 120;
@@ -41,6 +43,7 @@ public:
 
 private:
   void push();
+  void setFont(const lgfx::IFont *font, float size = 1.0f);
   void hand(float angleDeg, float len, float tail, float wBase, float wTip, uint32_t color);
   void fitText(const String &s, int x, int y, int maxW, const lgfx::IFont *font, uint32_t color);
   void infoLine(const String &info, int y);
@@ -52,8 +55,7 @@ private:
   void drawStacked(const tm &t, const String &info);
   void drawTimestamp(const tm &t, time_t epoch, const String &info);
 
-  LGFX &_tft;
-  LGFX_Sprite _canvas;
+  LGFX_Sprite *_c = nullptr;
   Theme _theme;
   uint8_t _design = DESIGN_CLASSIC;
   bool _useCanvas = false;

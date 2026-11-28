@@ -1,88 +1,47 @@
 #pragma once
-// Hardware-Beschreibung ESP32-2424S012C-I
-//   Display: GC9A01, 240x240 rund, SPI
-//   Touch:   CST816S, I2C
+// Hardware-Abstraktion: Die übrige Firmware kennt nur diese Schnittstelle.
+// Welches Gerät gebaut wird, legt ein Build-Flag fest (siehe platformio.ini):
+//   BOARD_ESP32_2424S012        ESP32-2424S012C-I        (ESP32-C3, 1,28" GC9A01 240x240, CST816S)
+//   BOARD_WS_S3_TOUCH_LCD_185C  Waveshare ESP32-S3-Touch-LCD-1.85C (ESP32-S3, 1,85" ST77916 360x360, CST816)
+// Ohne Flag (z. B. Arduino IDE) wird nach Chip gewählt: ESP32-S3 -> Waveshare, sonst ESP32-2424S012.
+//
+// Gezeichnet wird immer in einen Bildpuffer (canvas()) in logischen Koordinaten
+// 0..width()-1 / 0..height()-1; present() bringt ihn aufs Display. Drehung und
+// Touch-Koordinaten erledigt das Board.
 
 #define LGFX_USE_V1
 #include <LovyanGFX.hpp>
 
-// --- Pins ---
-#define PIN_LCD_SCLK  6
-#define PIN_LCD_MOSI  7
-#define PIN_LCD_DC    2
-#define PIN_LCD_CS   10
-#define PIN_LCD_BL    3
-#define PIN_TP_SDA    4
-#define PIN_TP_SCL    5
-#define PIN_TP_INT    0
-#define PIN_TP_RST    1
+#if !defined(BOARD_ESP32_2424S012) && !defined(BOARD_WS_S3_TOUCH_LCD_185C)
+  #if defined(CONFIG_IDF_TARGET_ESP32S3)
+    #define BOARD_WS_S3_TOUCH_LCD_185C
+  #else
+    #define BOARD_ESP32_2424S012
+  #endif
+#endif
 
-class LGFX : public lgfx::LGFX_Device {
-  lgfx::Panel_GC9A01  _panel;
-  lgfx::Bus_SPI       _bus;
-  lgfx::Light_PWM     _light;
-  lgfx::Touch_CST816S _touch;
+namespace board {
 
-public:
-  LGFX() {
-    {
-      auto cfg = _bus.config();
-      cfg.spi_host    = SPI2_HOST;
-      cfg.spi_mode    = 0;
-      cfg.freq_write  = 80000000;
-      cfg.freq_read   = 20000000;
-      cfg.spi_3wire   = true;
-      cfg.use_lock    = true;
-      cfg.dma_channel = SPI_DMA_CH_AUTO;
-      cfg.pin_sclk    = PIN_LCD_SCLK;
-      cfg.pin_mosi    = PIN_LCD_MOSI;
-      cfg.pin_miso    = -1;
-      cfg.pin_dc      = PIN_LCD_DC;
-      _bus.config(cfg);
-      _panel.setBus(&_bus);
-    }
-    {
-      auto cfg = _panel.config();
-      cfg.pin_cs        = PIN_LCD_CS;
-      cfg.pin_rst       = -1;
-      cfg.pin_busy      = -1;
-      cfg.panel_width   = 240;
-      cfg.panel_height  = 240;
-      cfg.offset_x      = 0;
-      cfg.offset_y      = 0;
-      cfg.offset_rotation = 0;
-      cfg.readable      = false;
-      cfg.invert        = true;
-      cfg.rgb_order     = false;
-      cfg.dlen_16bit    = false;
-      cfg.bus_shared    = false;
-      _panel.config(cfg);
-    }
-    {
-      auto cfg = _light.config();
-      cfg.pin_bl      = PIN_LCD_BL;
-      cfg.invert      = false;
-      cfg.freq        = 44100;
-      cfg.pwm_channel = 1;
-      _light.config(cfg);
-      _panel.setLight(&_light);
-    }
-    {
-      auto cfg = _touch.config();
-      cfg.x_min = 0;   cfg.x_max = 239;
-      cfg.y_min = 0;   cfg.y_max = 239;
-      cfg.pin_int  = PIN_TP_INT;
-      cfg.pin_rst  = PIN_TP_RST;
-      cfg.bus_shared = false;
-      cfg.offset_rotation = 0;
-      cfg.i2c_port = 0;
-      cfg.i2c_addr = 0x15;
-      cfg.pin_sda  = PIN_TP_SDA;
-      cfg.pin_scl  = PIN_TP_SCL;
-      cfg.freq     = 400000;
-      _touch.config(cfg);
-      _panel.setTouch(&_touch);
-    }
-    setPanel(&_panel);
-  }
-};
+extern const char *const NAME;      // Gerätename für Webseite und serielle Ausgabe
+extern const char *const FW_TAG;    // Kürzel in den Firmware-Dateinamen
+
+// Display, Touch und Hintergrundbeleuchtung starten
+void begin();
+
+int width();
+int height();
+// Maßstab gegenüber dem ursprünglichen 240x240-Layout (1.0 bzw. 1.5)
+inline float scale() { return width() / 240.0f; }
+
+void    setRotation(uint8_t r);     // 0..3 in 90°-Schritten, dreht auch den Touch
+uint8_t rotation();
+void    setBrightness(uint8_t b);   // 0..255
+
+// true, solange ein Finger aufliegt; x/y in logischen (gedrehten) Koordinaten
+bool getTouch(int32_t *x, int32_t *y);
+
+// Bildpuffer (16 Bit, falls möglich) in Displaygröße; nullptr wenn kein Speicher
+LGFX_Sprite *canvas();
+void present();
+
+}  // namespace board
