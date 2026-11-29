@@ -1,14 +1,14 @@
-# Smart-Klokje v2.17
+# Smart-Klokje v2.18
 
-**Aktuelle Version: v2.17** · Baustufe 2: 6 Designs, Swipe-Buttons, OTA-Update · jetzt für mehrere Geräte
+**Aktuelle Version: v2.18** · Baustufe 2: 6 Designs, Swipe-Buttons mit Home-Assistant-Anbindung, OTA-Update · jetzt für mehrere Geräte
 
 Firmware „Smart-Klokje“ (früher RundUhr) für runde (und ab v2.17 auch quadratische) ESP32-Touchdisplays. Eine gemeinsame Codebasis, je Gerät ein eigenes Build; **alle Geräte tragen dieselbe Versionsnummer**.
 
 | Gerät | Chip | Display | PlatformIO-Environment | Firmware-Dateien |
 |---|---|---|---|---|
-| [ESP32-2424S012C-I](#gerät-1-esp32-2424s012c-i-128-240240) | ESP32-C3 | 1,28" rund, 240×240, GC9A01 | `esp32-2424s012` | `Smart-Klokje-v2.17-ESP32-2424S012-…` |
-| [Waveshare ESP32-S3-Touch-LCD-1.85C](#gerät-2-waveshare-esp32-s3-touch-lcd-185c-185-360360) | ESP32-S3 | 1,85" rund, 360×360, ST77916 | `ws-s3-touch-lcd-185c` | `Smart-Klokje-v2.17-ESP32-S3-Touch-LCD-1.85C-…` |
-| [Sunton/Guition ESP32-4848S040C](#gerät-3-sunton--guition-esp32-4848s040c-40-480480) | ESP32-S3 | 4,0" quadratisch, 480×480, ST7701S | `esp32-4848s040c` | `Smart-Klokje-v2.17-ESP32-4848S040C-…` |
+| [ESP32-2424S012C-I](#gerät-1-esp32-2424s012c-i-128-240240) | ESP32-C3 | 1,28" rund, 240×240, GC9A01 | `esp32-2424s012` | `Smart-Klokje-v2.18-ESP32-2424S012-…` |
+| [Waveshare ESP32-S3-Touch-LCD-1.85C](#gerät-2-waveshare-esp32-s3-touch-lcd-185c-185-360360) | ESP32-S3 | 1,85" rund, 360×360, ST77916 | `ws-s3-touch-lcd-185c` | `Smart-Klokje-v2.18-ESP32-S3-Touch-LCD-1.85C-…` |
+| [Sunton/Guition ESP32-4848S040C](#gerät-3-sunton--guition-esp32-4848s040c-40-480480) | ESP32-S3 | 4,0" quadratisch, 480×480, ST7701S | `esp32-4848s040c` | `Smart-Klokje-v2.18-ESP32-4848S040C-…` |
 
 ![Vorschau (PC-Simulation der Zeichenroutinen)](docs/vorschau-v2.png)
 
@@ -16,11 +16,11 @@ Firmware „Smart-Klokje“ (früher RundUhr) für runde (und ab v2.17 auch quad
 
 | | |
 |---|---|
-| Projekt | Smart-Klokje: WLAN-Uhr mit rundem Touchdisplay, 6 Zifferblättern und 8 frei belegbaren URL-Buttons |
-| Stand | Baustufe 2, Firmware v2.17 (siehe `smart-klokje/version.h`), gleiche Version für alle Geräte |
+| Projekt | Smart-Klokje: WLAN-Uhr mit rundem Touchdisplay, 6 Zifferblättern und 8 frei belegbaren Buttons (URL oder Home Assistant, auch als Fader) |
+| Stand | Baustufe 2, Firmware v2.18 (siehe `smart-klokje/version.h`), gleiche Version für alle Geräte |
 | Geräte | ESP32-2424S012C-I (1,28", 240×240), Waveshare ESP32-S3-Touch-LCD-1.85C (1,85", 360×360) und Sunton/Guition ESP32-4848S040C (4,0", 480×480) |
 | Firmware | Arduino-Framework, gebaut mit PlatformIO (`espressif32@6.9.0` = Arduino-ESP32 2.0.17) |
-| Speicherbedarf | ESP32-2424S012: ca. 1,16 MB Flash (89 % der App-Partition), ca. 45 KB RAM statisch + 115 KB Bildpuffer · ESP32-S3-1.85C: ca. 1,15 MB Flash (18 %), Bildpuffer 253 KB im PSRAM · ESP32-4848S040C: ca. 1,15 MB Flash (18 %), Bildpuffer und Bildspeicher des Panels je 450 KB im PSRAM |
+| Speicherbedarf | ESP32-2424S012: ca. 1,21 MB Flash (92 % der App-Partition), ca. 49 KB RAM statisch + 115 KB Bildpuffer · ESP32-S3-1.85C: ca. 1,20 MB Flash (18 %), Bildpuffer 253 KB im PSRAM · ESP32-4848S040C: ca. 1,19 MB Flash (18 %), Bildpuffer und Bildspeicher des Panels je 450 KB im PSRAM |
 | Bedienung | Touch (Tippen, Halten, Wischen) und Webseite im Heimnetz |
 
 Alle Zifferblätter, Button-Seiten und Meldungen sind für 240×240 entworfen und werden auf größeren Displays maßstäblich umgerechnet (bei 360×360 Faktor 1,5, bei 480×480 Faktor 2,0, mit größeren Schriften statt hochgezogener Pixel). So sieht es auf dem 1,85"-Display aus:
@@ -196,7 +196,7 @@ Die Pins stehen in `smart-klokje/board_4848s040c.h`. Quelle ist die oben verlink
 | [GFX Library for Arduino](https://github.com/moononournation/Arduino_GFX) | 1.4.9 (nur ESP32-S3-1.85C) | QSPI-Ansteuerung des ST77916 (`Arduino_ESP32QSPI`) |
 | Arduino-ESP32 | 2.0.x (über `espressif32@6.9.0`) | Board-Unterstützung, bringt die übrigen Bibliotheken mit |
 
-Aus Arduino-ESP32 werden außerdem genutzt, ohne extra Installation: `WiFi`, `WebServer`, `DNSServer` (Captive Portal), `ESPmDNS` (`<hostname>.local`), `Preferences` (Einstellungen im Flash), `HTTPClient` und `WiFiClientSecure` (Button-URLs per HTTP/HTTPS), beim ESP32-S3-1.85C zusätzlich `Wire` (I²C) und der SPI-Treiber von ESP-IDF (Lesen der Display-Kennung).
+Aus Arduino-ESP32 werden außerdem genutzt, ohne extra Installation: `WiFi`, `WebServer`, `DNSServer` (Captive Portal), `ESPmDNS` (`<hostname>.local`), `Preferences` (Einstellungen im Flash), `HTTPClient` und `WiFiClientSecure` (Button-URLs und Home Assistant per HTTP/HTTPS), beim ESP32-S3-1.85C zusätzlich `Wire` (I²C) und der SPI-Treiber von ESP-IDF (Lesen der Display-Kennung).
 
 Mit PlatformIO werden alle Libraries über `platformio.ini` automatisch geladen. In der Arduino IDE LovyanGFX und für das ESP32-S3-1.85C zusätzlich **GFX Library for Arduino** über den Bibliotheksverwalter installieren.
 
@@ -209,9 +209,39 @@ Mit PlatformIO werden alle Libraries über `platformio.ini` automatisch geladen.
 - **Swipe-Buttons:** Auf der Uhr nach rechts wischen → linke Seite mit 4 runden Buttons (oben/rechts/unten/links).
   Nach links wischen → rechte Seite mit 4 Viertel-Kuchenstücken (12–3, 3–6, 6–9, 9–12 Uhr).
   In Gegenrichtung wischen oder 20 s nichts tun → zurück zur Uhr.
-- Tippen auf einen Button sendet dessen URL per HTTP/HTTPS (GET oder POST). Die Mitte zeigt kurz „OK“ oder den Fehler.
-- Belegung unter `http://SmartKlokje-XXXX.local/buttons`: Beschriftung, Farbe, GET/POST und URL für alle 8 Buttons, mit Test-Knopf.
-  Buttons ohne URL werden blass dargestellt. HTTPS-Zertifikate werden nicht geprüft.
+- Jeder Button ist wahlweise eine **URL** oder spricht **Home Assistant** an (ab v2.18, siehe unten). Die Mitte zeigt nach dem Tippen kurz „OK“ oder den Fehler.
+- Belegung unter `http://SmartKlokje-XXXX.local/buttons`: Beschriftung, Farbe und Art für alle 8 Buttons, mit Test-Knöpfen.
+  Unbelegte Buttons werden blass dargestellt. HTTPS-Zertifikate werden nicht geprüft.
+- URL-Buttons senden ihre URL per HTTP/HTTPS (GET oder POST).
+
+### Home Assistant (ab v2.18)
+Die Uhr spricht die [REST-API von Home Assistant](https://developers.home-assistant.io/docs/api/rest/) direkt an, ohne Add-on oder Integration auf HA-Seite.
+
+1. In Home Assistant: Profil → Sicherheit → **Long-Lived Access Token** erstellen.
+2. Auf der Uhr unter `/buttons`, Kasten „Home Assistant“: Adresse (z. B. `http://homeassistant.local:8123` oder `http://192.168.1.10:8123`) und Token eintragen, speichern, „Verbindung testen“. Der Token wird nie wieder angezeigt; leer lassen = unverändert.
+3. Bei einem Button die Art „Home Assistant: Taste“ oder „Home Assistant: Fader“ wählen und die `entity_id` eintragen. „Zustand abfragen“ zeigt, was die Uhr sieht und was ein Tippen senden würde.
+
+**Taste:** zeigt unter der Beschriftung den Zustand (z. B. „an“, „zu“, „21.5 C“); ist die Entity aus, wird der Button gedämpft. Beim Tippen:
+
+| Einstellung | Was gesendet wird |
+|---|---|
+| automatisch | passend zur Domain: `light`, `switch`, `fan`, `cover`, `valve`, `input_boolean`, `climate`, `siren`, `humidifier` → `toggle`; `script`, `scene` → `turn_on`; `button`, `input_button` → `press`; `automation` → `trigger`; `lock` → auf-/zuschließen; `media_player` → Play/Pause; `vacuum` → Start/zurück zur Station; `select`, `input_select` → nächste Option; Sensoren nur anzeigen; alles andere `homeassistant.toggle` |
+| Action senden | eigene Action, z. B. `light.turn_on`, mit `entity_id` und optionalen JSON-Daten, z. B. `{"brightness_pct":40,"color_name":"red"}` |
+| Event senden | Event mit frei wählbarem Typ (z. B. `klokje_taste`), Daten = JSON-Feld plus `entity_id`, falls eingetragen. In HA per Automation mit Auslöser „Event“ auswerten. |
+
+**Fader:** stellt einen Wert ein und zeigt ihn als Füllstand. Runder Button: von unten nach oben ziehen (oder an die gewünschte Höhe tippen), Viertel: im Uhrzeigersinn entlang des Bogens. Gesendet wird beim Loslassen; wer auf einem Fader beginnt, wechselt dabei nicht die Seite (zum Wischen außerhalb anfangen, auf der Viertel-Seite z. B. in der Mitte).
+
+| Domain | Wert | Action |
+|---|---|---|
+| `light` | Helligkeit 0–100 % (0 = aus) | `light.turn_on` mit `brightness_pct` bzw. `light.turn_off` |
+| `cover`, `valve` | Position 0–100 % | `cover.set_cover_position` / `valve.set_valve_position` |
+| `fan` | Geschwindigkeit 0–100 % | `fan.set_percentage` |
+| `media_player` | Lautstärke 0–100 % | `media_player.volume_set` |
+| `climate`, `water_heater` | Solltemperatur, Bereich und Schritt aus HA | `…set_temperature` |
+| `input_number`, `number` und Ähnliche | Wert, `min`/`max`/`step` aus HA | `…set_value` |
+
+Abgefragt wird nur, was gerade zu sehen ist: Die Uhr holt den Zustand der 4 sichtbaren Buttons beim Öffnen einer Button-Seite und dann alle 4 s, nach einem Befehl sofort. Alle Anfragen laufen in einem eigenen Task, Anzeige und Touch stocken dabei nicht.
+
 - **Firmware-Update über WLAN (OTA)** unter `http://SmartKlokje-XXXX.local/update`: die `…-app.bin` auswählen, hochladen, die Uhr installiert sie und startet neu. Einstellungen bleiben erhalten; schlägt es fehl, läuft die alte Firmware weiter. Die -full.bin wird abgelehnt.
 - **Touch justieren** unter `/touch`: Schwellen für Wischen und Tippen sowie die Loslass-Verzögerung (überbrückt Aussetzer des Touch-Chips) per Schieberegler, mit Live-Anzeige der letzten Gesten
 - **Hostname** unter `/wifi` frei wählbar. Standard ist `SmartKlokje-XXXX`, wobei XXXX die letzten 4 Stellen der MAC-Adresse sind (steht auf der Statusseite und im Router). Erreichbar unter `http://<name>.local`
@@ -261,7 +291,8 @@ Liegt in `firmware/`, je Gerät eine eigene Datei mit Gerätenamen (siehe `firmw
 | `board_ws_s3_185c.cpp` | Waveshare ESP32-S3-Touch-LCD-1.85C: ST77916 über QSPI (Arduino_GFX-Bus), Touch CST816, IO-Expander TCA9554, Pins, Diagnose |
 | `clock_face.*` | Zeichnet die 6 Designs und die beiden Button-Seiten in jeder Displaygröße, Trefferprüfung |
 | `button_action.*` | Sendet die URL eines Buttons (HTTP/HTTPS, GET/POST) |
-| `settings.*` | Speichert WLAN, Farben (`Theme`), Design und Buttons im Flash |
+| `ha_client.*` | Home-Assistant-REST-API: Zustände abfragen, Actions/Events senden, Fader-Werte je Domain; eigener Task, kleiner JSON-Scanner statt Bibliothek |
+| `settings.*` | Speichert WLAN, Farben (`Theme`), Design, Buttons und Home-Assistant-Zugang im Flash |
 | `net_manager.*` | WLAN, Setup-AP mit Captive Portal, Webserver mit allen Seiten |
 
 ## Versionsnummer

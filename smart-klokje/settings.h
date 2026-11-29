@@ -43,11 +43,43 @@ static constexpr int BUTTON_COUNT = 8;
 static constexpr int BUTTON_LABEL_MAX = 12;
 static constexpr int BUTTON_URL_MAX = 300;
 
+// Was ein Button tut
+enum ButtonKind : uint8_t {
+  KIND_URL = 0,     // URL per GET/POST aufrufen (wie bisher)
+  KIND_HA_BUTTON,   // Home Assistant: Zustand anzeigen, Tippen löst Action/Event aus
+  KIND_HA_FADER,    // Home Assistant: Schieberegler (Helligkeit, Position, Lautstärke, Zahl ...)
+};
+
+// Was ein Home-Assistant-Button beim Tippen sendet
+enum HaMode : uint8_t {
+  HA_AUTO = 0,      // passend zur Domain (light/switch/... umschalten, script/scene starten, button drücken)
+  HA_ACTION,        // eigene Action (Service), z. B. light.turn_on
+  HA_EVENT,         // Event, z. B. klokje_taste
+};
+
+static constexpr int HA_URL_MAX = 120;
+static constexpr int HA_TOKEN_MAX = 400;
+static constexpr int HA_ENTITY_MAX = 64;
+static constexpr int HA_CALL_MAX = 64;
+static constexpr int HA_DATA_MAX = 200;
+
 struct ButtonCfg {
   String   label;
   String   url;          // leer = nicht belegt
   uint32_t color = 0;
   bool     post = false; // false = GET, true = POST
+  uint8_t  kind = KIND_URL;
+  String   entity;       // Home Assistant entity_id, z. B. light.wohnzimmer
+  uint8_t  haMode = HA_AUTO;
+  String   haCall;       // Action ("light.turn_on") bzw. Event-Typ
+  String   haData;       // optionale JSON-Felder, z. B. {"brightness_pct":50}
+
+  // true, wenn der Button etwas tut (sonst wird er blass gezeichnet)
+  bool active() const {
+    if (kind == KIND_URL) return !url.isEmpty();
+    if (kind == KIND_HA_BUTTON && haMode != HA_AUTO && !haCall.isEmpty()) return true;
+    return !entity.isEmpty();
+  }
 };
 
 const char *buttonPosName(int i);   // z. B. "Links oben (N)"
@@ -70,6 +102,8 @@ struct Settings {
   uint8_t   rotation = 0;
   TouchCfg  touch;   // Display-Drehung: 0..3 = 0°, 90°, 180°, 270° im Uhrzeigersinn
   ButtonCfg buttons[BUTTON_COUNT];
+  String    haUrl;          // z. B. http://homeassistant.local:8123 (leer = nicht eingerichtet)
+  String    haToken;        // Long-Lived Access Token aus dem HA-Benutzerprofil
 };
 
 namespace settings {
@@ -82,5 +116,6 @@ namespace settings {
   void saveTouch(const TouchCfg &t);
   void saveHostname(const String &h);
   void saveButton(int i, const ButtonCfg &b);
+  void saveHa(const String &url, const String &token);
   void clearAll();
 }

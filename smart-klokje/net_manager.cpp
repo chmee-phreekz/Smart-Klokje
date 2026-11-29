@@ -2,6 +2,7 @@
 #include <ESPmDNS.h>
 #include <time.h>
 #include "button_action.h"
+#include "ha_client.h"
 #include "version.h"
 #include "board.h"
 #include <Update.h>
@@ -58,6 +59,7 @@ input[type=color]{padding:3px;height:42px;cursor:pointer}input[type=range]{paddi
 .th img{width:110px;height:110px;border-radius:50%;border:3px solid var(--line);display:block;margin:0 auto 6px;background:var(--card);transition:.15s}
 .th input:checked+img{border-color:var(--ac);box-shadow:0 0 0 4px rgba(255,90,78,.25)}
 output{font-weight:600;color:var(--ac)}pre{white-space:pre-wrap;font-size:.82em;margin:8px 0 0;font-family:ui-monospace,Menlo,monospace}
+.k1 .ku,.k2 .ku,.k0 .kh,.k2 .kb,.m0 .mc{display:none}
 footer{text-align:center;color:var(--mut);font-size:.8em;padding:0 0 24px}
 </style></head><body><header><div class=top><svg width=26 height=26 viewBox="0 0 26 26"><circle cx=13 cy=13 r=11.5 fill=none stroke="#ff5a4e" stroke-width=2.5 /><path d="M13 6v7l5 3" fill=none stroke="currentColor" stroke-width=2.2 stroke-linecap=round /></svg><b>Smart-Klokje</b><span>v)HTML" FW_VERSION R"HTML(</span></div>
 <nav><a href=/>Status</a><a href=/design>Design</a><a href=/buttons>Buttons</a><a href=/zeit>Zeitzone</a><a href=/touch>Touch</a><a href=/update>Update</a><a href=/wifi>WLAN</a></nav></header><main>)HTML";
@@ -211,6 +213,8 @@ void NetManager::registerRoutes() {
     _server.send(200, "text/plain; charset=utf-8", _touchLog.length() ? _touchLog : String("(noch keine Geste)"));
   });
   _server.on("/test", HTTP_GET, [this] { handleButtonTest(); });
+  _server.on("/ha", HTTP_POST, [this] { handleHaSave(); });
+  _server.on("/hatest", HTTP_GET, [this] { handleHaTest(); });
   _server.onNotFound([this] { handleNotFound(); });
 }
 
@@ -249,7 +253,7 @@ void NetManager::handleRoot() {
   b += "<dt>Hardware</dt><dd><small>" + htmlEscape(board::info()) + "</small></dd></dl></div>";
   b += "<div class=tiles>"
        "<a href=/design>Design &amp; Farben<small>Zifferblatt, Farben, Drehung</small></a>"
-       "<a href=/buttons>Buttons<small>8 URLs zum Antippen</small></a>"
+       "<a href=/buttons>Buttons<small>URLs &amp; Home Assistant</small></a>"
        "<a href=/zeit>Zeitzone<small>inkl. Sommerzeit</small></a>"
        "<a href=/touch>Touch<small>Wischen justieren</small></a>"
        "<a href=/update>Update<small>Firmware über WLAN</small></a>"
@@ -424,30 +428,106 @@ void NetManager::handleDesignSave() {
 void NetManager::handleButtonsForm() {
   if (captiveRedirect()) return;
   String b;
-  b += "<h1>Buttons &amp; URLs</h1><p><small>Auf der Uhr nach rechts wischen: linke Seite mit "
+  b += "<h1>Buttons</h1><p><small>Auf der Uhr nach rechts wischen: linke Seite mit "
        "4 runden Buttons. Nach links wischen: rechte Seite mit 4 Vierteln. "
-       "Tippen sendet die URL. Leere URL = Button ohne Funktion (blass).</small></p>";
+       "Ein Button ruft entweder eine URL auf oder spricht Home Assistant an. "
+       "Unbelegte Buttons erscheinen blass.</small></p>";
+
+  // Home-Assistant-Zugang (gilt für alle Buttons)
+  b += "<form method=post action=/ha><div class=box><h2>Home Assistant</h2>"
+       "<label for=hu>Adresse</label><input id=hu name=hu type=url maxlength=" + String(HA_URL_MAX) +
+       " placeholder=\"http://homeassistant.local:8123\" value=\"" + htmlEscape(_s.haUrl) + "\">"
+       "<label for=ht>Long-Lived Access Token</label><input id=ht name=ht type=password autocomplete=off maxlength=" +
+       String(HA_TOKEN_MAX) + " placeholder=\"" +
+       (_s.haToken.length() ? "gespeichert – leer lassen = unverändert" : "in HA: Profil › Sicherheit › Token erstellen") +
+       "\">";
+  if (_s.haToken.length())
+    b += "<label class=row style=\"font-weight:400\"><input type=checkbox name=hx value=1 style=\"flex:0 0 20px\">"
+         "<span>Token löschen</span></label>";
+  b += "<p><small>Der Token wird nur auf der Uhr gespeichert und nie wieder angezeigt. "
+       "Ohne Zertifikatsprüfung bei https.</small></p>"
+       "<button type=submit>Zugang speichern</button>"
+       "<button class=sec type=button onclick=\"q('/hatest',this)\">Verbindung testen</button></div></form>";
+
   b += "<form method=post action=/buttons>";
   for (int i = 0; i < BUTTON_COUNT; i++) {
     const ButtonCfg &c = _s.buttons[i];
     String n = String(i);
     if (i == 0) b += "<h2>Linke Seite (rund)</h2>";
     if (i == 4) b += "<h2>Rechte Seite (Viertel)</h2>";
-    b += "<div class=box><b><span class=sw style=\"background:" + hexColor(c.color) + "\"></span>Taste " +
+    b += "<div class=\"box k" + String(c.kind) + " m" + String(c.haMode) + "\" id=b" + n +
+         "><b><span class=sw style=\"background:" + hexColor(c.color) + "\"></span>Taste " +
          String(i + 1) + ": " + buttonPosName(i) + "</b>";
     b += "<div class=row><input name=l" + n + " maxlength=" + String(BUTTON_LABEL_MAX) +
          " placeholder=Beschriftung value=\"" + htmlEscape(c.label) + "\">";
-    b += "<input type=color name=c" + n + " value=\"" + hexColor(c.color) + "\" style=\"flex:0 0 60px\">";
+    b += "<input type=color name=c" + n + " value=\"" + hexColor(c.color) + "\" style=\"flex:0 0 60px\"></div>";
+    b += "<select name=k" + n + " onchange=\"K(this," + n + ")\">";
+    static const char *KINDS[] = {"URL aufrufen", "Home Assistant: Taste", "Home Assistant: Fader"};
+    for (int k = 0; k <= KIND_HA_FADER; k++)
+      b += "<option value=" + String(k) + (c.kind == k ? " selected" : "") + ">" + KINDS[k] + "</option>";
+    b += "</select>";
+    // URL
+    b += "<div class=ku><div class=row><input name=u" + n + " type=url maxlength=" + String(BUTTON_URL_MAX) +
+         " placeholder=\"http://192.168.1.50/relay/0?turn=toggle\" value=\"" + htmlEscape(c.url) + "\">";
     b += "<select name=m" + n + " style=\"flex:0 0 90px\"><option value=0" + (c.post ? "" : " selected") +
          ">GET</option><option value=1" + (c.post ? " selected" : "") + ">POST</option></select></div>";
-    b += "<label>URL</label><input name=u" + n + " type=url maxlength=" + String(BUTTON_URL_MAX) +
-         " placeholder=\"http://192.168.1.50/relay/0?turn=toggle\" value=\"" + htmlEscape(c.url) + "\">";
-    b += "<button class=sec type=button onclick=\"t(" + n + ",this)\">Testen (gespeicherte URL)</button></div>";
+    b += "<button class=sec type=button onclick=\"q('/test?i=" + n + "',this)\">Testen (gespeicherte URL)</button></div>";
+    // Home Assistant
+    b += "<div class=kh><label>entity_id</label><input name=e" + n + " maxlength=" + String(HA_ENTITY_MAX) +
+         " placeholder=\"light.wohnzimmer\" value=\"" + htmlEscape(c.entity) + "\" autocapitalize=off>";
+    b += "<div class=kb><label>Beim Tippen</label><select name=a" + n + " onchange=\"M(this," + n + ")\">";
+    static const char *MODES[] = {"automatisch (umschalten, starten, drücken …)", "Action senden", "Event senden"};
+    for (int m = 0; m <= HA_EVENT; m++)
+      b += "<option value=" + String(m) + (c.haMode == m ? " selected" : "") + ">" + MODES[m] + "</option>";
+    b += "</select><div class=mc><div class=row><input name=s" + n + " maxlength=" + String(HA_CALL_MAX) +
+         " placeholder=\"light.turn_on bzw. Event-Typ\" value=\"" + htmlEscape(c.haCall) + "\" autocapitalize=off></div>"
+         "<input name=d" + n + " maxlength=" + String(HA_DATA_MAX) +
+         " placeholder='Daten (JSON, optional), z. B. {\"brightness_pct\":40}' value=\"" + htmlEscape(c.haData) +
+         "\" autocapitalize=off></div></div>";
+    b += "<div class=row><button class=sec type=button onclick=\"q('/hatest?i=" + n +
+         "',this)\">Zustand abfragen</button><button class=\"sec kb\" type=button onclick=\"q('/hatest?f=1&i=" + n +
+         "',this)\">Auslösen</button></div></div>";
+    b += "</div>";
   }
+  b += "<div class=box><small><b>Home Assistant: Taste</b> zeigt den Zustand der Entity und löst beim Tippen "
+       "eine Action aus. Automatisch heißt: light, switch, fan, cover, input_boolean … umschalten, "
+       "script/scene starten, button drücken, lock auf-/zuschließen, Sensoren nur anzeigen. "
+       "Eine eigene Action (z. B. <code>light.turn_on</code>) bekommt die entity_id plus die JSON-Daten; "
+       "ein Event (z. B. <code>klokje_taste</code>) die Daten und, falls eingetragen, die entity_id.<br><br>"
+       "<b>Home Assistant: Fader</b> stellt einen Wert ein: Helligkeit (light), Position (cover, valve), "
+       "Geschwindigkeit (fan), Lautstärke (media_player), Solltemperatur (climate) oder den Wert von "
+       "input_number/number. Auf der Uhr: runder Button von unten nach oben, Viertel im Uhrzeigersinn ziehen; "
+       "gesendet wird beim Loslassen. Wer auf einem Fader beginnt, wechselt dabei nicht die Seite.</small></div>";
   b += "<button type=submit>Speichern</button></form>";
-  b += "<script>function t(i,el){el.textContent='sende ...';fetch('/test?i='+i).then(r=>r.text())"
-       ".then(x=>el.textContent='Ergebnis: '+x).catch(e=>el.textContent='Fehler: '+e)}</script>";
+  b += "<script>function q(u,el){const o=el.textContent;el.textContent='…';fetch(u).then(r=>r.text())"
+       ".then(x=>{el.textContent=o;alert(x)}).catch(e=>{el.textContent=o;alert('Fehler: '+e)})}"
+       "function K(s,i){const d=document.getElementById('b'+i);d.className=d.className.replace(/k\\d/,'k'+s.value)}"
+       "function M(s,i){const d=document.getElementById('b'+i);d.className=d.className.replace(/m\\d/,'m'+s.value)}"
+       "</script>";
   _server.send(200, "text/html; charset=utf-8", page(b));
+}
+
+// entity_id: domain.objekt aus a-z, 0-9, _
+static bool validEntity(const String &e) {
+  if (e.isEmpty()) return true;
+  int dot = e.indexOf('.');
+  if (dot <= 0 || dot == (int)e.length() - 1 || e.indexOf('.', dot + 1) >= 0) return false;
+  for (char c : e)
+    if (!(islower((unsigned char)c) || isdigit((unsigned char)c) || c == '_' || c == '.')) return false;
+  return true;
+}
+
+// Action "domain.service" bzw. Event-Typ: keine Zeichen, die den URL-Pfad verändern
+static bool validCall(const String &c) {
+  for (char ch : c)
+    if (!(isalnum((unsigned char)ch) || ch == '_' || ch == '.' || ch == '-')) return false;
+  return true;
+}
+
+static String clip(String s, int max) {
+  s.trim();
+  if ((int)s.length() > max) s = s.substring(0, max);
+  return s;
 }
 
 void NetManager::handleButtonsSave() {
@@ -455,22 +535,58 @@ void NetManager::handleButtonsSave() {
     String n = String(i);
     if (!_server.hasArg("u" + n)) continue;
     ButtonCfg c = _s.buttons[i];
-    String label = _server.arg("l" + n);
-    label.trim();
-    if (label.length() > BUTTON_LABEL_MAX) label = label.substring(0, BUTTON_LABEL_MAX);
-    String url = _server.arg("u" + n);
-    url.trim();
-    if (url.length() > BUTTON_URL_MAX) url = url.substring(0, BUTTON_URL_MAX);
     uint32_t col;
     if (parseColor(_server.arg("c" + n), col)) c.color = col;
-    c.label = label;
-    c.url = url;
+    c.label = clip(_server.arg("l" + n), BUTTON_LABEL_MAX);
+    c.url = clip(_server.arg("u" + n), BUTTON_URL_MAX);
     c.post = _server.arg("m" + n) == "1";
+    int k = _server.arg("k" + n).toInt();
+    c.kind = (k >= 0 && k <= KIND_HA_FADER) ? k : KIND_URL;
+    String e = clip(_server.arg("e" + n), HA_ENTITY_MAX);
+    e.toLowerCase();
+    if (validEntity(e)) c.entity = e;
+    int a = _server.arg("a" + n).toInt();
+    c.haMode = (a >= 0 && a <= HA_EVENT) ? a : HA_AUTO;
+    String call = clip(_server.arg("s" + n), HA_CALL_MAX);
+    if (validCall(call)) c.haCall = call;
+    c.haData = clip(_server.arg("d" + n), HA_DATA_MAX);
     _s.buttons[i] = c;
     settings::saveButton(i, c);
   }
+  _buttonsChanged = true;
   _server.sendHeader("Location", "/buttons", true);
   _server.send(303, "text/plain", "");
+}
+
+void NetManager::handleHaSave() {
+  String url = clip(_server.arg("hu"), HA_URL_MAX);
+  while (url.endsWith("/")) url.remove(url.length() - 1);
+  if (url.length() && !url.startsWith("http://") && !url.startsWith("https://")) url = "http://" + url;
+  String token = clip(_server.arg("ht"), HA_TOKEN_MAX);
+  if (_server.hasArg("hx")) _s.haToken = "";
+  else if (token.length()) _s.haToken = token;
+  _s.haUrl = url;
+  settings::saveHa(_s.haUrl, _s.haToken);
+  _buttonsChanged = true;
+  _server.sendHeader("Location", "/buttons", true);
+  _server.send(303, "text/plain", "");
+}
+
+// /hatest            -> Verbindung prüfen
+// /hatest?i=N        -> Zustand der Entity von Button N
+// /hatest?i=N&f=1    -> Button N auslösen
+void NetManager::handleHaTest() {
+  String r;
+  if (!_server.hasArg("i")) {
+    r = ha::testConnection(_s.haUrl, _s.haToken);
+  } else {
+    int i = _server.arg("i").toInt();
+    if (i < 0 || i >= BUTTON_COUNT) { _server.send(400, "text/plain", "ungueltig"); return; }
+    r = _server.hasArg("f") ? ha::fire(_s, i) : ha::describe(_s, i);
+    r = "Gespeicherte Einstellung von Taste " + String(i + 1) + ":\n" + r;
+  }
+  _server.sendHeader("Cache-Control", "no-store");
+  _server.send(200, "text/plain; charset=utf-8", r);
 }
 
 void NetManager::handleButtonTest() {

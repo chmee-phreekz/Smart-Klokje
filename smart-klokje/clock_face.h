@@ -3,6 +3,17 @@
 #include "settings.h"
 #include <time.h>
 
+// Was ein Button auf dem Display zeigt (die Hauptdatei füllt das aus Einstellungen
+// und Home-Assistant-Zustand)
+struct ButtonView {
+  String   label;
+  uint32_t color = 0;
+  bool     active = false;   // belegt (sonst blass)
+  bool     dim = false;      // Zustand "aus"/"zu": gedämpft, aber lesbar
+  String   sub;              // zweite Zeile, z. B. "an" oder "21.5 C" (leer = keine)
+  float    level = -1;       // Fader: 0..1, -1 = kein Fader
+};
+
 // Zeichnet Zifferblatt und Button-Seiten in einen Off-Screen-Puffer (Sprite)
 // und schiebt ihn als Ganzes aufs Display -> flackerfrei.
 class ClockFace {
@@ -31,11 +42,14 @@ public:
   // Button-Seiten. pressed = gedrückter Button (-1 = keiner),
   // status/statusColor = Rückmeldung in der Mitte (leer = Uhrzeit).
   // left = true: runde Buttons N/O/S/W (Index 0..3), sonst Viertel (Index 4..7).
-  void drawButtons(bool left, const ButtonCfg *buttons, int pressed, const tm &t,
+  void drawButtons(bool left, const ButtonView *buttons, int pressed, const tm &t,
                    const String &status, uint32_t statusColor);
 
   // Liefert den Button-Index (0..7) unter (x, y) oder -1.
   static int hitTest(bool left, int x, int y);
+  // Fader-Wert 0..1 für eine Fingerposition: runde Buttons von unten nach oben,
+  // Viertel im Uhrzeigersinn entlang des Bogens.
+  static float faderValue(bool left, int idx, int x, int y);
 
   // Vollbild-Meldung (z. B. "Verbinde mit WLAN …", Setup-Hinweise).
   void drawMessage(const String &title, const String &l1 = "", const String &l2 = "",
