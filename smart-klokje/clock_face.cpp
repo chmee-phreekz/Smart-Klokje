@@ -1,5 +1,5 @@
 #include "clock_face.h"
-#include "font_digits.h"
+#include "font_aa.h"
 #include <math.h>
 
 // Alle Maße sind für ein 240x240-Display entworfen. S rechnet sie auf die
@@ -147,60 +147,160 @@ static void rectSector(LGFX_Sprite &g, float a0, float a1, float inset, uint32_t
   g.drawWideLine(CX, CY, lroundf(x1), lroundf(y1), 0.6f, color);
 }
 
-// Kantengeglättete Ziffern (Inter) für das Kachel-Design, Größe passend zum Gerät
-// Eigenes Zeichnen statt LovyanGFX-VLWfont: dessen drawChar legt jede Glyphe per alloca
-// auf den Stack (bei 100 px fast 5 KB) und brachte so den Stack zum Überlaufen (v2.21).
-// Hier wird direkt aus dem Flash gelesen und Pixel für Pixel überblendet, ohne Puffer.
-static inline int32_t be32(const uint8_t *p) {
-  return (int32_t)(((uint32_t)p[0] << 24) | ((uint32_t)p[1] << 16) | ((uint32_t)p[2] << 8) | p[3]);
-}
-struct DigitGlyph { const uint8_t *bmp; int h, w, adv, dy, dx; };
-static bool digitGlyph(char ch, DigitGlyph &g) {
-  int n = be32(FONT_DIGITS);
-  const uint8_t *bmp = FONT_DIGITS + 24 + n * 28;
-  for (int i = 0; i < n; i++) {
-    const uint8_t *e = FONT_DIGITS + 24 + i * 28;
-    int h = be32(e + 4), w = be32(e + 8);
-    if (be32(e) == (uint8_t)ch) {
-      g = {bmp, h, w, be32(e + 12), be32(e + 16), be32(e + 20)};
-      return true;
-    }
-    bmp += w * h;
+// ---------------------------------------------------------------------------
+// Kantengeglättete Schrift (font_aa.h, erzeugt mit tools/make_aa_fonts.py)
+// Eigenes Zeichnen statt LovyanGFX-Fonts: die GFX-Schriften sind 1 Bit, werden krumm
+// skaliert und kennen keine Umlaute; der VLW-Font von LovyanGFX legt jede Glyphe per alloca
+// auf den Stack (Absturz in v2.21). Hier wird jede Glyphe in einen festen Puffer dekodiert
+// und mit Flächenmittel auf die gewünschte Größe gebracht – nur Ganzzahl-Rechnung, weil der
+// ESP32-C3 keine Gleitkomma-Einheit hat.
+static uint8_t g_aaBuf[AA_MAXPIX];
+
+static uint32_t utf8Next(const char *&p) {
+  uint8_t c = *p++;
+  if (c < 0x80) return c;
+  if ((c & 0xE0) == 0xC0 && (*p & 0xC0) == 0x80) return ((c & 0x1F) << 6) | (*p++ & 0x3F);
+  if ((c & 0xF0) == 0xE0 && (p[0] & 0xC0) == 0x80 && (p[1] & 0xC0) == 0x80) {
+    uint32_t r = ((c & 0x0F) << 12) | ((p[0] & 0x3F) << 6) | (p[1] & 0x3F);
+    p += 2;
+    return r;
   }
-  return false;
+  while ((*p & 0xC0) == 0x80) p++;   // unbekannte Folge überspringen
+  return '?';
 }
-static int digitsWidth(const char *s) {
+
+static const AAGlyph *aaGlyph(const AAFont &f, uint32_t cp) {
+  for (int i = 0; i < f.count; i++) if (f.glyphs[i].code == cp) return &f.glyphs[i];
+  if (cp != '?') return aaGlyph(f, '?');   // fehlendes Zeichen als '?'
+  return nullptr;
+}
+
+static void aaDecode(const AAFont &f, const AAGlyph &gl) {
+  const uint8_t *p = f.bits + gl.off;
+  int n = gl.w * gl.h, i = 0;
+  bool hi = false;
+  auto nib = [&]() -> uint8_t { uint8_t v = hi ? (*p++ >> 4) : (*p & 0x0F); hi = !hi; return v; };
+  while (i < n) {
+    uint8_t v = nib();
+    if (v == 0 || v == 15) {
+      int run = nib() + 1;
+      while (run-- && i < n) g_aaBuf[i++] = v;
+    } else {
+      g_aaBuf[i++] = v;
+    }
+  }
+}
+
+// Breite in Pixeln der Originalgröße
+static int aaWidth(const AAFont &f, const char *t) {
   int w = 0;
-  DigitGlyph g;
-  for (; *s; s++) if (digitGlyph(*s, g)) w += g.adv;
+  while (*t) {
+    const AAGlyph *g = aaGlyph(f, utf8Next(t));
+    if (g) w += g->adv;
+  }
   return w;
 }
-static int digitsCapHeight() {
-  DigitGlyph g;
-  return digitGlyph('0', g) ? g.dy : 0;
+
+// Pixel mit Deckkraft a (0..255) überblenden, ganzzahlig
+static void blendPixel8(LGFX_Sprite &g, int x, int y, uint32_t c, uint32_t a) {
+  if (a >= 252) { g.drawPixel(x, y, c); return; }
+  uint16_t p = g.readPixel(x, y);   // RGB565
+  int r0 = ((p >> 11) & 0x1F) * 255 / 31, g0 = ((p >> 5) & 0x3F) * 255 / 63, b0 = (p & 0x1F) * 255 / 31;
+  int r = r0 + ((((int)(c >> 16) & 0xFF) - r0) * (int)a) / 255;
+  int gg = g0 + ((((int)(c >> 8) & 0xFF) - g0) * (int)a) / 255;
+  int b = b0 + ((((int)c & 0xFF) - b0) * (int)a) / 255;
+  g.drawPixel(x, y, (uint32_t)((r << 16) | (gg << 8) | b));
 }
-// Zeichenkette ab x, Grundlinie bei base; liefert die neue x-Position
-static int drawDigits(LGFX_Sprite &gfx, const char *s, int x, int base, uint32_t color) {
-  DigitGlyph g;
+
+// Text in Schriftgröße px zeichnen; x = linke Kante, base = Grundlinie. Liefert das Ende.
+static float aaDraw(LGFX_Sprite &gfx, const AAFont &f, const char *t, float x, float base, float px,
+                    uint32_t color) {
+  const float k = px / f.px;
+  if (k <= 0.05f) return x;
+  const int32_t R = (int32_t)(65536.0f / k);   // Quellpixel je Zielpixel, 16.16
   const int W = gfx.width(), H = gfx.height();
-  for (; *s; s++) {
-    if (!digitGlyph(*s, g)) continue;
-    int x0 = x + g.dx, y0 = base - g.dy;
-    for (int yy = 0; yy < g.h; yy++) {
-      int py = y0 + yy;
-      if (py < 0 || py >= H) continue;
-      const uint8_t *row = g.bmp + yy * g.w;
-      for (int xx = 0; xx < g.w; xx++) {
-        uint8_t a = row[xx];
-        int px = x0 + xx;
-        if (a < 3 || px < 0 || px >= W) continue;
-        blendPixel(gfx, px, py, color, a / 255.0f);
+  const int32_t base16 = (int32_t)(base * 65536.0f);
+  int32_t x16 = (int32_t)(x * 65536.0f);
+  const int32_t k16 = (int32_t)(k * 65536.0f);
+  const uint32_t r8 = (uint32_t)R >> 8, area = r8 * r8;
+  while (*t) {
+    const AAGlyph *gl = aaGlyph(f, utf8Next(t));
+    if (!gl) continue;
+    if (gl->w) {
+      aaDecode(f, *gl);
+      // Lage der Bitmap im Ziel (16.16)
+      const int32_t gx = x16 + gl->dx * k16, gy = base16 - gl->dy * k16;
+      const int32_t gw = gl->w * k16, gh = gl->h * k16;
+      int px0 = gx >> 16, py0 = gy >> 16;
+      int px1 = (gx + gw + 0xFFFF) >> 16, py1 = (gy + gh + 0xFFFF) >> 16;
+      if (px0 < 0) px0 = 0;
+      if (py0 < 0) py0 = 0;
+      if (px1 > W) px1 = W;
+      if (py1 > H) py1 = H;
+      const int32_t srcW = gl->w << 16, srcH = gl->h << 16;
+      for (int py = py0; py < py1; py++) {
+        // Zielzeile py deckt in der Quelle [sy0, sy1) ab
+        int32_t sy0 = (int32_t)(((int64_t)((py << 16) - gy) * R) >> 16), sy1 = sy0 + R;
+        if (sy0 < 0) sy0 = 0;
+        if (sy1 > srcH) sy1 = srcH;
+        if (sy1 <= sy0) continue;
+        for (int pxx = px0; pxx < px1; pxx++) {
+          int32_t sx0 = (int32_t)(((int64_t)((pxx << 16) - gx) * R) >> 16), sx1 = sx0 + R;
+          if (sx0 < 0) sx0 = 0;
+          if (sx1 > srcW) sx1 = srcW;
+          if (sx1 <= sx0) continue;
+          uint32_t sum = 0;
+          for (int v = sy0 >> 16; v <= (sy1 - 1) >> 16; v++) {
+            int32_t a0 = v << 16, a1 = a0 + 65536;
+            uint32_t wy = (uint32_t)((sy1 < a1 ? sy1 : a1) - (sy0 > a0 ? sy0 : a0)) >> 8;
+            const uint8_t *row = g_aaBuf + v * gl->w;
+            uint32_t rs = 0;
+            for (int u = sx0 >> 16; u <= (sx1 - 1) >> 16; u++) {
+              uint8_t al = row[u];
+              if (!al) continue;
+              int32_t b0 = u << 16, b1 = b0 + 65536;
+              uint32_t wx = (uint32_t)((sx1 < b1 ? sx1 : b1) - (sx0 > b0 ? sx0 : b0)) >> 8;
+              rs += wx * al;
+            }
+            sum += (rs * wy) >> 8;
+          }
+          if (!sum) continue;
+          uint32_t a = (uint32_t)(((uint64_t)sum * 17 * 256) / area);   // 15 -> 255
+          if (a > 255) a = 255;
+          if (a >= 6) blendPixel8(gfx, pxx, py, color, a);
+        }
       }
     }
-    x += g.adv;
+    x16 += gl->adv * k16;
   }
-  return x;
+  return x16 / 65536.0f;
 }
+
+// Lage des Textes relativ zu (x, y), wie textdatum von LovyanGFX
+enum AAAlign : uint8_t { AA_CENTER, AA_TOP_LEFT, AA_BOTTOM_LEFT, AA_MIDDLE_LEFT, AA_MIDDLE_RIGHT };
+
+// Text in Größe px ausgeben, bei Bedarf so verkleinert, dass er in maxW passt (0 = egal)
+static void aaText(LGFX_Sprite &gfx, const AAFont &f, const char *t, float x, float y, float px,
+                   uint32_t color, AAAlign al = AA_CENTER, float maxW = 0) {
+  float w = aaWidth(f, t) * px / f.px;
+  if (maxW > 0 && w > maxW) { px *= maxW / w; w = maxW; }
+  const float k = px / f.px, cap = f.capHeight * k;
+  float base;
+  switch (al) {
+    case AA_TOP_LEFT:    base = y + cap; break;
+    case AA_BOTTOM_LEFT: base = y - px * 0.24f; break;   // Platz für Unterlängen
+    default:             base = y + cap / 2; break;
+  }
+  if (al == AA_CENTER) x -= w / 2;
+  else if (al == AA_MIDDLE_RIGHT) x -= w;
+  aaDraw(gfx, f, t, x, base, px, color);
+}
+
+// Größen der bisherigen Schriften im 240er-Maß (Schriftgröße in Pixeln)
+static constexpr float PX_SMALL = 15;   // wie Font2
+static constexpr float PX_MED   = 18;   // wie FreeSansBold9pt7b
+static constexpr float PX_LARGE = 24;   // wie FreeSansBold12pt7b
+
 static uint8_t g_style = STYLE_STANDARD;   // Stil der Button-Seiten (auch für hitTest)
 
 bool ClockFace::begin() {
@@ -785,11 +885,11 @@ void ClockFace::drawButtons(bool left, const ButtonView *buttons, int pressed, c
   // Mitte: Uhrzeit oder Rückmeldung
   uint32_t tc = g_style == STYLE_NEON ? _theme.minuteHand : _theme.numbers;
   if (status.length()) {
-    fitText(status, CX, CY, s(58), &fonts::FreeSansBold9pt7b, statusColor);
+    aaText(*_c, AA_TEXT, status.c_str(), CX, CY, s(PX_MED), statusColor, AA_CENTER, s(58));
   } else {
     char buf[8];
     snprintf(buf, sizeof(buf), "%02d:%02d", t.tm_hour, t.tm_min);
-    fitText(buf, CX, CY, s(56), &fonts::FreeSansBold9pt7b, tc);
+    aaText(*_c, AA_TEXT, buf, CX, CY, s(PX_MED), tc, AA_CENTER, s(56));
   }
   push();
 }
@@ -798,10 +898,10 @@ void ClockFace::drawButtons(bool left, const ButtonView *buttons, int pressed, c
 #define BUTTON_LABELS                                                                    \
   auto labels = [&](const ButtonView &b, int x, int y, int maxW, uint32_t tc, uint32_t sc) { \
     if (b.sub.length()) {                                                                \
-      fitText(b.label, x, y - s(9), maxW, &fonts::FreeSansBold9pt7b, tc);                \
-      fitText(b.sub, x, y + s(11), maxW, &fonts::Font2, sc);                             \
+      aaText(*_c, AA_TEXT, b.label.c_str(), x, y - s(9), s(PX_MED), tc, AA_CENTER, maxW); \
+      aaText(*_c, AA_TEXT, b.sub.c_str(), x, y + s(11), s(PX_SMALL), sc, AA_CENTER, maxW); \
     } else {                                                                             \
-      fitText(b.label, x, y + s(1), maxW, &fonts::FreeSansBold12pt7b, tc);               \
+      aaText(*_c, AA_TEXT, b.label.c_str(), x, y + s(1), s(PX_LARGE), tc, AA_CENTER, maxW); \
     }                                                                                    \
   };
 
@@ -1045,27 +1145,16 @@ void ClockFace::buttonsTiles(bool left, const ButtonView *buttons, int pressed, 
   char buf[16];
   snprintf(buf, sizeof(buf), "%02d:%02d", t.tm_hour, t.tm_min);
   if (RECT) {
-    setFont(&fonts::FreeSansBold18pt7b);
-    g.setTextDatum(textdatum_t::middle_left);
-    g.setTextColor(fg);
-    g.drawString(buf, s(12), s(24));
-    g.setTextSize(1.0f);
+    aaText(g, AA_DIGITS, buf, s(12), s(24), s(PX_LARGE * 1.4f), fg, AA_MIDDLE_LEFT);
     if (status.length()) {
-      setFont(&fonts::FreeSansBold9pt7b);
-      g.setTextDatum(textdatum_t::middle_right);
-      g.setTextColor(statusColor);
-      g.drawString(status, DW - s(12), s(24));
+      aaText(g, AA_TEXT, status.c_str(), DW - s(12), s(24), s(PX_MED), statusColor, AA_MIDDLE_RIGHT, s(130));
     } else {
       snprintf(buf, sizeof(buf), "%s %d.%d.", WD[t.tm_wday % 7], t.tm_mday, t.tm_mon + 1);
-      setFont(&fonts::Font2);
-      g.setTextDatum(textdatum_t::middle_right);
-      g.setTextColor(mix(bg, fg, 0.55f));
-      g.drawString(buf, DW - s(12), s(24));
+      aaText(g, AA_TEXT, buf, DW - s(12), s(24), s(PX_SMALL), mix(bg, fg, 0.55f), AA_MIDDLE_RIGHT);
     }
-    g.setTextSize(1.0f);
   } else {
-    if (status.length()) fitText(status, CX, s(30), s(110), &fonts::FreeSansBold9pt7b, statusColor);
-    else                 fitText(buf, CX, s(30), s(110), &fonts::FreeSansBold9pt7b, fg);
+    if (status.length()) aaText(g, AA_TEXT, status.c_str(), CX, s(30), s(PX_MED), statusColor, AA_CENTER, s(110));
+    else                 aaText(g, AA_TEXT, buf, CX, s(30), s(PX_MED), fg, AA_CENTER, s(110));
   }
 
   for (int q = 0; q < 4; q++) {
@@ -1103,24 +1192,11 @@ void ClockFace::buttonsTiles(bool left, const ButtonView *buttons, int pressed, 
     }
     // Beschriftung oben links, Zustand bzw. Fader-Wert unten links
     int maxW = w - 2 * pad - s(14);   // Platz für den Zustandspunkt
-    setFont(&fonts::FreeSansBold9pt7b, RECT ? 1.15f : 0.85f);
-    g.setTextDatum(textdatum_t::top_left);
-    float base = g.getTextSizeX();
-    int tw = g.textWidth(b.label);
-    if (tw > maxW && tw > 0) g.setTextSize(base * maxW / tw);
-    g.setTextColor(tc);
-    g.drawString(b.label, x + pad, y + pad - s(1));
-    g.setTextSize(1.0f);
+    aaText(g, AA_TEXT, b.label.c_str(), x + pad, y + pad + s(2), s(PX_MED * (RECT ? 1.15f : 0.85f)), tc,
+           AA_TOP_LEFT, maxW);
     if (b.sub.length()) {
-      if (b.level >= 0) setFont(&fonts::FreeSansBold12pt7b, RECT ? 1.2f : 0.85f);
-      else              setFont(&fonts::Font2, RECT ? 1.2f : 1.0f);
-      g.setTextDatum(textdatum_t::bottom_left);
-      base = g.getTextSizeX();
-      tw = g.textWidth(b.sub);
-      if (tw > w - 2 * pad && tw > 0) g.setTextSize(base * (w - 2 * pad) / tw);
-      g.setTextColor(sc);
-      g.drawString(b.sub, x + pad, y + h - pad + s(2));
-      g.setTextSize(1.0f);
+      float px = b.level >= 0 ? s(PX_LARGE * (RECT ? 1.2f : 0.85f)) : s(PX_SMALL * (RECT ? 1.2f : 1.0f));
+      aaText(g, AA_TEXT, b.sub.c_str(), x + pad, y + h - pad + s(2), px, sc, AA_BOTTOM_LEFT, w - 2 * pad);
     }
   }
 }
@@ -1208,21 +1284,22 @@ void ClockFace::drawTiles(const tm &t, int ms, const String &info) {
 
   char d[16];
   snprintf(d, sizeof(d), "%s %d.%d.", WD[t.tm_wday % 7], t.tm_mday, t.tm_mon + 1);
-  fitText(d, CX, CY - s(44), s(120), &fonts::FreeSansBold9pt7b, mix(bg, th.numbers, 0.6f));
+  aaText(g, AA_TEXT, d, CX, CY - s(44), s(PX_MED), mix(bg, th.numbers, 0.6f), AA_CENTER, s(120));
 
   // Uhrzeit: Stunden und Minuten in eigenen Farben, Doppelpunkt dazwischen
   char hh[4], mm[4];
   snprintf(hh, sizeof(hh), "%02d", t.tm_hour);
   snprintf(mm, sizeof(mm), "%02d", t.tm_min);
-  int x = CX - (digitsWidth(hh) + digitsWidth(":") + digitsWidth(mm)) / 2;
-  int base = CY + s(2) + digitsCapHeight() / 2;
-  x = drawDigits(g, hh, x, base, th.hourHand);
-  x = drawDigits(g, ":", x, base - s(3), mix(bg, th.ticks, 0.8f));
-  drawDigits(g, mm, x, base, th.minuteHand);
+  const float px = AA_DIGITS.px;   // Originalgröße, je Gerät passend erzeugt
+  float x = CX - (aaWidth(AA_DIGITS, hh) + aaWidth(AA_DIGITS, ":") + aaWidth(AA_DIGITS, mm)) / 2.0f;
+  float base = CY + s(2) + AA_DIGITS.capHeight / 2.0f;
+  x = aaDraw(g, AA_DIGITS, hh, x, base, px, th.hourHand);
+  x = aaDraw(g, AA_DIGITS, ":", x, base - s(3), px, mix(bg, th.ticks, 0.8f));
+  aaDraw(g, AA_DIGITS, mm, x, base, px, th.minuteHand);
 
   char ss[4];
   snprintf(ss, sizeof(ss), "%02d", t.tm_sec);
-  fitText(ss, CX, CY + s(40), s(40), &fonts::FreeSansBold9pt7b, th.secondHand);
+  aaText(g, AA_TEXT, ss, CX, CY + s(40), s(PX_MED), th.secondHand, AA_CENTER, s(40));
   if (info.length()) infoLine(info, CY + s(66));
 }
 
