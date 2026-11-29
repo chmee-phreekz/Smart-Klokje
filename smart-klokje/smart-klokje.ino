@@ -26,6 +26,9 @@
 #include "ha_client.h"
 #include "version.h"
 
+// Mehr Stack für loop() (Standard 8 KB): Webseiten-Handler und Zeichnen laufen beide darin.
+SET_LOOP_TASK_STACK_SIZE(16 * 1024);
+
 static Settings   cfg;
 static ClockFace  face;
 static NetManager net(cfg);

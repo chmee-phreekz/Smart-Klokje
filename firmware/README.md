@@ -12,6 +12,12 @@ Gebaut mit `pio run` (espressif32@6.9.0). Ab v2.14 gibt es je Gerät eigene Date
 
 | Datei | Inhalt | Flash-Adresse |
 |---|---|---|
+| `Smart-Klokje-v2.22-ESP32-2424S012-full.bin` | v2.22 für ESP32-2424S012 (Absturz-Fix für Kachel-Design und Designwechsel): komplett | `0x0` |
+| `Smart-Klokje-v2.22-ESP32-2424S012-app.bin` | v2.22 für ESP32-2424S012: nur die App | `0x10000` |
+| `Smart-Klokje-v2.22-ESP32-S3-Touch-LCD-1.85C-full.bin` | v2.22 für ESP32-S3-Touch-LCD-1.85C (Absturz-Fix): komplett | `0x0` |
+| `Smart-Klokje-v2.22-ESP32-S3-Touch-LCD-1.85C-app.bin` | v2.22 für ESP32-S3-Touch-LCD-1.85C: nur die App | `0x10000` |
+| `Smart-Klokje-v2.22-ESP32-4848S040C-full.bin` | v2.22 für ESP32-4848S040C (Absturz-Fix): komplett | `0x0` |
+| `Smart-Klokje-v2.22-ESP32-4848S040C-app.bin` | v2.22 für ESP32-4848S040C: nur die App | `0x10000` |
 | `Smart-Klokje-v2.21-ESP32-2424S012-full.bin` | v2.21 für ESP32-2424S012 (Stile Neon und Kacheln, Glanz und Kantenglättung): komplett | `0x0` |
 | `Smart-Klokje-v2.21-ESP32-2424S012-app.bin` | v2.21 für ESP32-2424S012: nur die App | `0x10000` |
 | `Smart-Klokje-v2.21-ESP32-S3-Touch-LCD-1.85C-full.bin` | v2.21 für ESP32-S3-Touch-LCD-1.85C (Stile Neon und Kacheln, Glanz und Kantenglättung): komplett | `0x0` |

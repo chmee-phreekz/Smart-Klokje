@@ -1,14 +1,14 @@
-# Smart-Klokje v2.21
+# Smart-Klokje v2.22
 
-**Aktuelle Version: v2.21** · Baustufe 2: 8 Designs in 3 Stilen, Swipe-Buttons mit Home-Assistant-Anbindung, OTA-Update · jetzt für mehrere Geräte
+**Aktuelle Version: v2.22** · Baustufe 2: 8 Designs in 3 Stilen, Swipe-Buttons mit Home-Assistant-Anbindung, OTA-Update · jetzt für mehrere Geräte
 
 Firmware „Smart-Klokje“ (früher RundUhr) für runde (und ab v2.17 auch quadratische) ESP32-Touchdisplays. Eine gemeinsame Codebasis, je Gerät ein eigenes Build; **alle Geräte tragen dieselbe Versionsnummer**.
 
 | Gerät | Chip | Display | PlatformIO-Environment | Firmware-Dateien |
 |---|---|---|---|---|
-| [ESP32-2424S012C-I](#gerät-1-esp32-2424s012c-i-128-240240) | ESP32-C3 | 1,28" rund, 240×240, GC9A01 | `esp32-2424s012` | `Smart-Klokje-v2.21-ESP32-2424S012-…` |
-| [Waveshare ESP32-S3-Touch-LCD-1.85C](#gerät-2-waveshare-esp32-s3-touch-lcd-185c-185-360360) | ESP32-S3 | 1,85" rund, 360×360, ST77916 | `ws-s3-touch-lcd-185c` | `Smart-Klokje-v2.21-ESP32-S3-Touch-LCD-1.85C-…` |
-| [Sunton/Guition ESP32-4848S040C](#gerät-3-sunton--guition-esp32-4848s040c-40-480480) | ESP32-S3 | 4,0" quadratisch, 480×480, ST7701S | `esp32-4848s040c` | `Smart-Klokje-v2.21-ESP32-4848S040C-…` |
+| [ESP32-2424S012C-I](#gerät-1-esp32-2424s012c-i-128-240240) | ESP32-C3 | 1,28" rund, 240×240, GC9A01 | `esp32-2424s012` | `Smart-Klokje-v2.22-ESP32-2424S012-…` |
+| [Waveshare ESP32-S3-Touch-LCD-1.85C](#gerät-2-waveshare-esp32-s3-touch-lcd-185c-185-360360) | ESP32-S3 | 1,85" rund, 360×360, ST77916 | `ws-s3-touch-lcd-185c` | `Smart-Klokje-v2.22-ESP32-S3-Touch-LCD-1.85C-…` |
+| [Sunton/Guition ESP32-4848S040C](#gerät-3-sunton--guition-esp32-4848s040c-40-480480) | ESP32-S3 | 4,0" quadratisch, 480×480, ST7701S | `esp32-4848s040c` | `Smart-Klokje-v2.22-ESP32-4848S040C-…` |
 
 ![Vorschau (PC-Simulation der Zeichenroutinen)](docs/vorschau-v2.png)
 
@@ -17,7 +17,7 @@ Firmware „Smart-Klokje“ (früher RundUhr) für runde (und ab v2.17 auch quad
 | | |
 |---|---|
 | Projekt | Smart-Klokje: WLAN-Uhr mit rundem Touchdisplay, 8 Zifferblättern und 8 frei belegbaren Buttons (URL oder Home Assistant, auch als Fader) |
-| Stand | Baustufe 2, Firmware v2.21 (siehe `smart-klokje/version.h`), gleiche Version für alle Geräte |
+| Stand | Baustufe 2, Firmware v2.22 (siehe `smart-klokje/version.h`), gleiche Version für alle Geräte |
 | Geräte | ESP32-2424S012C-I (1,28", 240×240), Waveshare ESP32-S3-Touch-LCD-1.85C (1,85", 360×360) und Sunton/Guition ESP32-4848S040C (4,0", 480×480) |
 | Firmware | Arduino-Framework, gebaut mit PlatformIO (`espressif32@6.9.0` = Arduino-ESP32 2.0.17) |
 | Speicherbedarf | ESP32-2424S012: ca. 1,21 MB Flash (92 % der App-Partition), ca. 49 KB RAM statisch + 115 KB Bildpuffer · ESP32-S3-1.85C: ca. 1,20 MB Flash (18 %), Bildpuffer 253 KB im PSRAM · ESP32-4848S040C: ca. 1,19 MB Flash (18 %), Bildpuffer und Bildspeicher des Panels je 450 KB im PSRAM |
@@ -306,7 +306,7 @@ Liegt in `firmware/`, je Gerät eine eigene Datei mit Gerätenamen (siehe `firmw
 | `board_4848s040c.*` | Sunton/Guition ESP32-4848S040C: Pins, ST7701S über RGB-Bus und Touch GT911 über LovyanGFX |
 | `board_ws_s3_185c.cpp` | Waveshare ESP32-S3-Touch-LCD-1.85C: ST77916 über QSPI (Arduino_GFX-Bus), Touch CST816, IO-Expander TCA9554, Pins, Diagnose |
 | `clock_face.*` | Zeichnet die 8 Designs und die beiden Button-Seiten in drei Stilen in jeder Displaygröße, Trefferprüfung |
-| `font_digits.h` | Kantengeglättete Ziffern (Inter SemiBold, OFL) für das Kachel-Design, je Gerät eine Größe; erzeugt mit `tools/make_vlw.py` |
+| `font_digits.h` | Kantengeglättete Ziffern (Inter SemiBold, OFL) für das Kachel-Design, je Gerät eine Größe; erzeugt mit `tools/make_vlw.py`. Gezeichnet wird mit eigenem Code in `clock_face.cpp` direkt aus dem Flash (nicht mit dem VLW-Font von LovyanGFX, der jede Glyphe auf den Stack kopiert und so in v2.21 Abstürze verursachte) |
 | `button_action.*` | Sendet die URL eines Buttons (HTTP/HTTPS, GET/POST) |
 | `ha_client.*` | Home-Assistant-REST-API: Zustände abfragen, Actions/Events senden, Fader-Werte je Domain; eigener Task, kleiner JSON-Scanner statt Bibliothek |
 | `settings.*` | Speichert WLAN, Farben (`Theme`), Design, Buttons und Home-Assistant-Zugang im Flash |
