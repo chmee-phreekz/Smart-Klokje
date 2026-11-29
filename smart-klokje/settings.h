@@ -1,6 +1,11 @@
 #pragma once
 #include <Arduino.h>
 
+// Farbvorschlag für das Neon-Design (Webseite: "Neon-Farben")
+static constexpr uint32_t NEON_COLORS[9] = {
+  0x05070E, 0x1A2233, 0x5A6478, 0x22D3EE, 0x22D3EE, 0xFFFFFF, 0x22D3EE, 0xF472B6, 0x22D3EE,
+};
+
 // Farbschema der Uhr (RGB888, z. B. 0xFF0000 = Rot).
 // Wird über die Webseite /design geändert und gilt für alle Designs.
 struct Theme {
@@ -23,8 +28,16 @@ enum Design : uint8_t {
   DESIGN_DIGITAL,       // Digital hh:mm
   DESIGN_STACKED,       // Digital hh / mm / ss übereinander
   DESIGN_TIMESTAMP,     // Unix-Timestamp
+  DESIGN_NEON,          // Stil "Neon": analog mit Leuchtzeigern, Buttons als Leuchtringe
+  DESIGN_TILES,         // Stil "Kacheln": große Digitalzeit mit Minutenpunkten, Buttons als Kacheln
   DESIGN_COUNT
 };
+
+// Stil der Button-Seiten: folgt dem gewählten Design
+enum UiStyle : uint8_t { STYLE_STANDARD = 0, STYLE_NEON, STYLE_TILES };
+inline uint8_t designStyle(uint8_t d) {
+  return d == DESIGN_NEON ? STYLE_NEON : d == DESIGN_TILES ? STYLE_TILES : STYLE_STANDARD;
+}
 
 const char *designName(uint8_t d);
 
@@ -84,6 +97,7 @@ struct ButtonCfg {
 };
 
 const char *buttonPosName(int i);   // z. B. "Links oben (N)"
+const char *buttonTileName(int i);  // Lage im Stil "Kacheln", z. B. "oben links"
 ButtonCfg defaultButton(int i);
 
 // Touch-Schwellen (über /touch einstellbar)

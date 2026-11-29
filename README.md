@@ -1,14 +1,14 @@
-# Smart-Klokje v2.20
+# Smart-Klokje v2.21
 
-**Aktuelle Version: v2.20** · Baustufe 2: 6 Designs, Swipe-Buttons mit Home-Assistant-Anbindung, OTA-Update · jetzt für mehrere Geräte
+**Aktuelle Version: v2.21** · Baustufe 2: 8 Designs in 3 Stilen, Swipe-Buttons mit Home-Assistant-Anbindung, OTA-Update · jetzt für mehrere Geräte
 
 Firmware „Smart-Klokje“ (früher RundUhr) für runde (und ab v2.17 auch quadratische) ESP32-Touchdisplays. Eine gemeinsame Codebasis, je Gerät ein eigenes Build; **alle Geräte tragen dieselbe Versionsnummer**.
 
 | Gerät | Chip | Display | PlatformIO-Environment | Firmware-Dateien |
 |---|---|---|---|---|
-| [ESP32-2424S012C-I](#gerät-1-esp32-2424s012c-i-128-240240) | ESP32-C3 | 1,28" rund, 240×240, GC9A01 | `esp32-2424s012` | `Smart-Klokje-v2.20-ESP32-2424S012-…` |
-| [Waveshare ESP32-S3-Touch-LCD-1.85C](#gerät-2-waveshare-esp32-s3-touch-lcd-185c-185-360360) | ESP32-S3 | 1,85" rund, 360×360, ST77916 | `ws-s3-touch-lcd-185c` | `Smart-Klokje-v2.20-ESP32-S3-Touch-LCD-1.85C-…` |
-| [Sunton/Guition ESP32-4848S040C](#gerät-3-sunton--guition-esp32-4848s040c-40-480480) | ESP32-S3 | 4,0" quadratisch, 480×480, ST7701S | `esp32-4848s040c` | `Smart-Klokje-v2.20-ESP32-4848S040C-…` |
+| [ESP32-2424S012C-I](#gerät-1-esp32-2424s012c-i-128-240240) | ESP32-C3 | 1,28" rund, 240×240, GC9A01 | `esp32-2424s012` | `Smart-Klokje-v2.21-ESP32-2424S012-…` |
+| [Waveshare ESP32-S3-Touch-LCD-1.85C](#gerät-2-waveshare-esp32-s3-touch-lcd-185c-185-360360) | ESP32-S3 | 1,85" rund, 360×360, ST77916 | `ws-s3-touch-lcd-185c` | `Smart-Klokje-v2.21-ESP32-S3-Touch-LCD-1.85C-…` |
+| [Sunton/Guition ESP32-4848S040C](#gerät-3-sunton--guition-esp32-4848s040c-40-480480) | ESP32-S3 | 4,0" quadratisch, 480×480, ST7701S | `esp32-4848s040c` | `Smart-Klokje-v2.21-ESP32-4848S040C-…` |
 
 ![Vorschau (PC-Simulation der Zeichenroutinen)](docs/vorschau-v2.png)
 
@@ -16,8 +16,8 @@ Firmware „Smart-Klokje“ (früher RundUhr) für runde (und ab v2.17 auch quad
 
 | | |
 |---|---|
-| Projekt | Smart-Klokje: WLAN-Uhr mit rundem Touchdisplay, 6 Zifferblättern und 8 frei belegbaren Buttons (URL oder Home Assistant, auch als Fader) |
-| Stand | Baustufe 2, Firmware v2.20 (siehe `smart-klokje/version.h`), gleiche Version für alle Geräte |
+| Projekt | Smart-Klokje: WLAN-Uhr mit rundem Touchdisplay, 8 Zifferblättern und 8 frei belegbaren Buttons (URL oder Home Assistant, auch als Fader) |
+| Stand | Baustufe 2, Firmware v2.21 (siehe `smart-klokje/version.h`), gleiche Version für alle Geräte |
 | Geräte | ESP32-2424S012C-I (1,28", 240×240), Waveshare ESP32-S3-Touch-LCD-1.85C (1,85", 360×360) und Sunton/Guition ESP32-4848S040C (4,0", 480×480) |
 | Firmware | Arduino-Framework, gebaut mit PlatformIO (`espressif32@6.9.0` = Arduino-ESP32 2.0.17) |
 | Speicherbedarf | ESP32-2424S012: ca. 1,21 MB Flash (92 % der App-Partition), ca. 49 KB RAM statisch + 115 KB Bildpuffer · ESP32-S3-1.85C: ca. 1,20 MB Flash (18 %), Bildpuffer 253 KB im PSRAM · ESP32-4848S040C: ca. 1,19 MB Flash (18 %), Bildpuffer und Bildspeicher des Panels je 450 KB im PSRAM |
@@ -208,9 +208,17 @@ Aus Arduino-ESP32 werden außerdem genutzt, ohne extra Installation: `WiFi`, `We
 Mit PlatformIO werden alle Libraries über `platformio.ini` automatisch geladen. In der Arduino IDE LovyanGFX und für das ESP32-S3-1.85C zusätzlich **GFX Library for Arduino** über den Bibliotheksverwalter installieren.
 
 ## Funktionen
-- 6 Zifferblatt-Designs, wählbar unter `http://SmartKlokje-XXXX.local/design` über Vorschaubilder, die die Uhr selbst in den eingestellten Farben zeichnet:
+- 8 Zifferblatt-Designs, wählbar unter `http://SmartKlokje-XXXX.local/design` über Vorschaubilder, die die Uhr selbst in den eingestellten Farben zeichnet:
   Analog klassisch, Analog modern, Analog Luxus (Taucheruhr-Stil mit Lünette und Datumsfenster),
-  Digital hh:mm, Digital hh / mm / ss untereinander, Unix-Timestamp
+  Digital hh:mm, Digital hh / mm / ss untereinander, Unix-Timestamp, Neon, Kacheln
+- **Drei Stile (ab v2.21):** Die Button-Seiten folgen dem gewählten Design.
+  - *Standard* (die ersten 6 Designs): volle Farbflächen, ab v2.21 mit Glanz-Verlauf und kantengeglätteten Ringen, Bögen und Kanten.
+  - *Neon*: analoge Uhr mit Leuchtzeigern und einem Kometenschweif als Sekunde; Buttons als Leuchtringe bzw. getönte Flächen mit leuchtendem Rand, Fader auf der linken Seite als Drehregler-Bogen. Auf der Design-Seite setzt „Neon-Farben“ ein passendes Farbschema (Nachtblau, Cyan, Pink).
+  - *Kacheln*: große Digitalzeit (kantengeglättete Inter-Ziffern), Minutenpunkte am Rand; Buttons als 2×2-Kacheln, Fader als Füllstand von unten nach oben. Die Kacheln liegen im Uhrzeigersinn um 45° gedreht: links 1 oben links, 2 oben rechts, 3 unten rechts, 4 unten links; rechts 5 oben rechts, 6 unten rechts, 7 unten links, 8 oben links.
+
+  ![Stil Standard](bilder/vorschau-stil-standard.png)
+  ![Stil Neon](bilder/vorschau-stil-neon.png)
+  ![Stil Kacheln](bilder/vorschau-stil-kacheln.png)
 - Alle Farben frei wählbar (gleiche Seite), gelten für jedes Design
 - Display-Drehung in 90°-Schritten (gleiche Seite), Touch und Wischrichtungen drehen automatisch mit
 - **Swipe-Buttons:** Auf der Uhr nach rechts wischen → linke Seite mit 4 runden Buttons (oben/rechts/unten/links; auf eckigen Displays 4 Dreiecke, siehe oben).
@@ -297,7 +305,8 @@ Liegt in `firmware/`, je Gerät eine eigene Datei mit Gerätenamen (siehe `firmw
 | `board_2424s012.*` | ESP32-2424S012C-I: Pins, Display GC9A01 und Touch CST816S über LovyanGFX |
 | `board_4848s040c.*` | Sunton/Guition ESP32-4848S040C: Pins, ST7701S über RGB-Bus und Touch GT911 über LovyanGFX |
 | `board_ws_s3_185c.cpp` | Waveshare ESP32-S3-Touch-LCD-1.85C: ST77916 über QSPI (Arduino_GFX-Bus), Touch CST816, IO-Expander TCA9554, Pins, Diagnose |
-| `clock_face.*` | Zeichnet die 6 Designs und die beiden Button-Seiten in jeder Displaygröße, Trefferprüfung |
+| `clock_face.*` | Zeichnet die 8 Designs und die beiden Button-Seiten in drei Stilen in jeder Displaygröße, Trefferprüfung |
+| `font_digits.h` | Kantengeglättete Ziffern (Inter SemiBold, OFL) für das Kachel-Design, je Gerät eine Größe; erzeugt mit `tools/make_vlw.py` |
 | `button_action.*` | Sendet die URL eines Buttons (HTTP/HTTPS, GET/POST) |
 | `ha_client.*` | Home-Assistant-REST-API: Zustände abfragen, Actions/Events senden, Fader-Werte je Domain; eigener Task, kleiner JSON-Scanner statt Bibliothek |
 | `settings.*` | Speichert WLAN, Farben (`Theme`), Design, Buttons und Home-Assistant-Zugang im Flash |

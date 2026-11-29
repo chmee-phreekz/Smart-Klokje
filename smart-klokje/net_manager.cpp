@@ -396,7 +396,8 @@ void NetManager::handleDesignForm() {
          " value=\"" + hexColor(_s.theme.*(f.field)) + "\"></div>";
   }
   b += "</div><button type=submit>Speichern</button>";
-  b += "<button class=sec type=submit name=reset value=1>Standardfarben</button></form>";
+  b += "<button class=sec type=submit name=reset value=1>Standardfarben</button>";
+  b += "<button class=sec type=submit name=reset value=2>Neon-Farben</button></form>";
   _server.send(200, "text/html; charset=utf-8", page(b));
 }
 
@@ -415,7 +416,12 @@ void NetManager::handleDesignSave() {
       settings::saveRotation(_s.rotation);
     }
   }
-  if (_server.hasArg("reset")) {
+  if (_server.arg("reset") == "2") {
+    uint32_t *f[9] = {&_s.theme.background, &_s.theme.ring, &_s.theme.ticks, &_s.theme.ticksHour,
+                      &_s.theme.numbers, &_s.theme.hourHand, &_s.theme.minuteHand,
+                      &_s.theme.secondHand, &_s.theme.center};
+    for (int i = 0; i < 9; i++) *f[i] = NEON_COLORS[i];
+  } else if (_server.hasArg("reset")) {
     _s.theme = Theme();
   } else {
     for (auto &f : COLOR_FIELDS) {
@@ -468,7 +474,8 @@ void NetManager::handleButtonsForm() {
     if (i == 4) b += "<h2>Rechte Seite (Viertel)</h2>";
     b += "<div class=\"box k" + String(c.kind) + " m" + String(c.haMode) + "\" id=b" + n +
          "><b><span class=sw style=\"background:" + hexColor(c.color) + "\"></span>Taste " +
-         String(i + 1) + ": " + buttonPosName(i) + "</b>";
+         String(i + 1) + ": " + buttonPosName(i) +
+         (designStyle(_s.design) == STYLE_TILES ? String(" · Kachel ") + buttonTileName(i) : String()) + "</b>";
     b += "<div class=row><input name=l" + n + " maxlength=" + String(BUTTON_LABEL_MAX) +
          " placeholder=Beschriftung value=\"" + htmlEscape(c.label) + "\">";
     b += "<input type=color name=c" + n + " value=\"" + hexColor(c.color) + "\" style=\"flex:0 0 60px\"></div>";
@@ -512,8 +519,9 @@ void NetManager::handleButtonsForm() {
        "<b>Home Assistant: Fader</b> stellt einen Wert ein: Helligkeit (light), Position (cover, valve), "
        "Geschwindigkeit (fan), Lautstärke (media_player), Solltemperatur (climate) oder den Wert von "
        "input_number/number. Auf der Uhr: "
-       BOARD_RECT_SEL("im Uhrzeigersinn über das Tortenstück ziehen; ",
-                      "runder Button von unten nach oben, Viertel im Uhrzeigersinn ziehen; ")
+       BOARD_RECT_SEL("im Uhrzeigersinn über das Tortenstück ziehen (Design Kacheln: von unten nach oben); ",
+                      "runder Button von unten nach oben, Viertel im Uhrzeigersinn ziehen "
+                      "(Design Kacheln: von unten nach oben); ")
        "gesendet wird beim Loslassen. Wer auf einem Fader beginnt, wechselt dabei nicht die Seite.</small></div>";
   b += "<button type=submit>Speichern</button></form>";
   b += "<script>function q(u,el){const o=el.textContent;el.textContent='…';fetch(u).then(r=>r.text())"
