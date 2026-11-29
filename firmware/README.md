@@ -1,110 +1,116 @@
-# Fertige Firmware-Images
+# Prebuilt firmware images
 
-Gebaut mit `pio run` (espressif32@6.9.0). Ab v2.14 gibt es je Gerät eigene Dateien, alle mit derselben Versionsnummer:
+Built with `pio run` (espressif32@6.9.0). Since v2.14 there are separate files per device, all with the same version number:
 
-| Gerät | Chip | Kennung im Dateinamen | Environment |
+| Device | Chip | Tag in file name | Environment |
 |---|---|---|---|
-| ESP32-2424S012C-I (1,28", 240×240) | ESP32-C3, 4 MB Flash | `ESP32-2424S012` | `esp32-2424s012` |
-| Waveshare ESP32-S3-Touch-LCD-1.85C (1,85", 360×360) | ESP32-S3, 16 MB Flash | `ESP32-S3-Touch-LCD-1.85C` | `ws-s3-touch-lcd-185c` |
-| Sunton/Guition ESP32-4848S040C (4,0", 480×480) | ESP32-S3, 16 MB Flash | `ESP32-4848S040C` | `esp32-4848s040c` |
+| ESP32-2424S012C-I (1.28", 240×240) | ESP32-C3, 4 MB flash | `ESP32-2424S012` | `esp32-2424s012` |
+| Waveshare ESP32-S3-Touch-LCD-1.85C (1.85", 360×360) | ESP32-S3, 16 MB flash | `ESP32-S3-Touch-LCD-1.85C` | `ws-s3-touch-lcd-185c` |
+| Sunton/Guition ESP32-4848S040C (4.0", 480×480) | ESP32-S3, 16 MB flash | `ESP32-4848S040C` | `esp32-4848s040c` |
 
-Ältere Dateien ohne Gerätenamen (bis v2.13) sind für den ESP32-2424S012C-I.
+Older files without a device name (up to v2.13) are for the ESP32-2424S012C-I.
 
-| Datei | Inhalt | Flash-Adresse |
+| File | Contents | Flash address |
 |---|---|---|
-| `Smart-Klokje-v2.25-ESP32-2424S012-full.bin` | v2.25 für ESP32-2424S012 (Update-Seite zeigt Gerätenamen und passende Datei, Hostname im Seitentitel): komplett | `0x0` |
-| `Smart-Klokje-v2.25-ESP32-2424S012-app.bin` | v2.25 für ESP32-2424S012: nur die App | `0x10000` |
-| `Smart-Klokje-v2.25-ESP32-S3-Touch-LCD-1.85C-full.bin` | v2.25 für ESP32-S3-Touch-LCD-1.85C (Gerätename auf Update-Seite, Hostname im Seitentitel): komplett | `0x0` |
-| `Smart-Klokje-v2.25-ESP32-S3-Touch-LCD-1.85C-app.bin` | v2.25 für ESP32-S3-Touch-LCD-1.85C: nur die App | `0x10000` |
-| `Smart-Klokje-v2.25-ESP32-4848S040C-full.bin` | v2.25 für ESP32-4848S040C (Gerätename auf Update-Seite, Hostname im Seitentitel): komplett | `0x0` |
-| `Smart-Klokje-v2.25-ESP32-4848S040C-app.bin` | v2.25 für ESP32-4848S040C: nur die App | `0x10000` |
-| `Smart-Klokje-v2.24-ESP32-2424S012-full.bin` | v2.24 für ESP32-2424S012 (geglättete Schrift auch in allen Uhr-Designs, Datum und Meldungen; 7-Segment geglättet): komplett | `0x0` |
-| `Smart-Klokje-v2.24-ESP32-2424S012-app.bin` | v2.24 für ESP32-2424S012: nur die App | `0x10000` |
-| `Smart-Klokje-v2.24-ESP32-S3-Touch-LCD-1.85C-full.bin` | v2.24 für ESP32-S3-Touch-LCD-1.85C (geglättete Schrift überall): komplett | `0x0` |
-| `Smart-Klokje-v2.24-ESP32-S3-Touch-LCD-1.85C-app.bin` | v2.24 für ESP32-S3-Touch-LCD-1.85C: nur die App | `0x10000` |
-| `Smart-Klokje-v2.24-ESP32-4848S040C-full.bin` | v2.24 für ESP32-4848S040C (geglättete Schrift überall): komplett | `0x0` |
-| `Smart-Klokje-v2.24-ESP32-4848S040C-app.bin` | v2.24 für ESP32-4848S040C: nur die App | `0x10000` |
-| `Smart-Klokje-v2.23-ESP32-2424S012-full.bin` | v2.23 für ESP32-2424S012 (geglättete Schrift auf den Button-Seiten, mit Umlauten): komplett | `0x0` |
-| `Smart-Klokje-v2.23-ESP32-2424S012-app.bin` | v2.23 für ESP32-2424S012: nur die App | `0x10000` |
-| `Smart-Klokje-v2.23-ESP32-S3-Touch-LCD-1.85C-full.bin` | v2.23 für ESP32-S3-Touch-LCD-1.85C (geglättete Schrift auf den Button-Seiten): komplett | `0x0` |
-| `Smart-Klokje-v2.23-ESP32-S3-Touch-LCD-1.85C-app.bin` | v2.23 für ESP32-S3-Touch-LCD-1.85C: nur die App | `0x10000` |
-| `Smart-Klokje-v2.23-ESP32-4848S040C-full.bin` | v2.23 für ESP32-4848S040C (geglättete Schrift auf den Button-Seiten): komplett | `0x0` |
-| `Smart-Klokje-v2.23-ESP32-4848S040C-app.bin` | v2.23 für ESP32-4848S040C: nur die App | `0x10000` |
-| `Smart-Klokje-v2.22-ESP32-2424S012-full.bin` | v2.22 für ESP32-2424S012 (Absturz-Fix für Kachel-Design und Designwechsel): komplett | `0x0` |
-| `Smart-Klokje-v2.22-ESP32-2424S012-app.bin` | v2.22 für ESP32-2424S012: nur die App | `0x10000` |
-| `Smart-Klokje-v2.22-ESP32-S3-Touch-LCD-1.85C-full.bin` | v2.22 für ESP32-S3-Touch-LCD-1.85C (Absturz-Fix): komplett | `0x0` |
-| `Smart-Klokje-v2.22-ESP32-S3-Touch-LCD-1.85C-app.bin` | v2.22 für ESP32-S3-Touch-LCD-1.85C: nur die App | `0x10000` |
-| `Smart-Klokje-v2.22-ESP32-4848S040C-full.bin` | v2.22 für ESP32-4848S040C (Absturz-Fix): komplett | `0x0` |
-| `Smart-Klokje-v2.22-ESP32-4848S040C-app.bin` | v2.22 für ESP32-4848S040C: nur die App | `0x10000` |
-| `Smart-Klokje-v2.21-ESP32-2424S012-full.bin` | v2.21 für ESP32-2424S012 (Stile Neon und Kacheln, Glanz und Kantenglättung): komplett | `0x0` |
-| `Smart-Klokje-v2.21-ESP32-2424S012-app.bin` | v2.21 für ESP32-2424S012: nur die App | `0x10000` |
-| `Smart-Klokje-v2.21-ESP32-S3-Touch-LCD-1.85C-full.bin` | v2.21 für ESP32-S3-Touch-LCD-1.85C (Stile Neon und Kacheln, Glanz und Kantenglättung): komplett | `0x0` |
-| `Smart-Klokje-v2.21-ESP32-S3-Touch-LCD-1.85C-app.bin` | v2.21 für ESP32-S3-Touch-LCD-1.85C: nur die App | `0x10000` |
-| `Smart-Klokje-v2.21-ESP32-4848S040C-full.bin` | v2.21 für ESP32-4848S040C (Stile Neon und Kacheln, Glanz und Kantenglättung): komplett | `0x0` |
-| `Smart-Klokje-v2.21-ESP32-4848S040C-app.bin` | v2.21 für ESP32-4848S040C: nur die App | `0x10000` |
-| `Smart-Klokje-v2.20-ESP32-2424S012-full.bin` | v2.20 für ESP32-2424S012 (Home-Assistant-Trigger per Webhook): komplett | `0x0` |
-| `Smart-Klokje-v2.20-ESP32-2424S012-app.bin` | v2.20 für ESP32-2424S012: nur die App | `0x10000` |
-| `Smart-Klokje-v2.20-ESP32-S3-Touch-LCD-1.85C-full.bin` | v2.20 für ESP32-S3-Touch-LCD-1.85C (Home-Assistant-Trigger per Webhook): komplett | `0x0` |
-| `Smart-Klokje-v2.20-ESP32-S3-Touch-LCD-1.85C-app.bin` | v2.20 für ESP32-S3-Touch-LCD-1.85C: nur die App | `0x10000` |
-| `Smart-Klokje-v2.20-ESP32-4848S040C-full.bin` | v2.20 für ESP32-4848S040C (Home-Assistant-Trigger per Webhook): komplett | `0x0` |
-| `Smart-Klokje-v2.20-ESP32-4848S040C-app.bin` | v2.20 für ESP32-4848S040C: nur die App | `0x10000` |
-| `Smart-Klokje-v2.19-ESP32-2424S012-full.bin` | v2.19 für ESP32-2424S012C-I (unverändert rund, nur Versionssprung): komplett | `0x0` |
-| `Smart-Klokje-v2.19-ESP32-2424S012-app.bin` | v2.19 für ESP32-2424S012C-I: nur die App | `0x10000` |
-| `Smart-Klokje-v2.19-ESP32-S3-Touch-LCD-1.85C-full.bin` | v2.19 für ESP32-S3-Touch-LCD-1.85C (unverändert rund): komplett | `0x0` |
-| `Smart-Klokje-v2.19-ESP32-S3-Touch-LCD-1.85C-app.bin` | v2.19 für ESP32-S3-Touch-LCD-1.85C: nur die App | `0x10000` |
-| `Smart-Klokje-v2.19-ESP32-4848S040C-full.bin` | v2.19 für ESP32-4848S040C (rechteckige Zifferblätter und Button-Seiten): komplett | `0x0` |
-| `Smart-Klokje-v2.19-ESP32-4848S040C-app.bin` | v2.19 für ESP32-4848S040C: nur die App | `0x10000` |
-| `Smart-Klokje-v2.18-ESP32-2424S012-full.bin` | v2.18 für ESP32-2424S012C-I (Home-Assistant-Anbindung, Fader): komplett | `0x0` |
-| `Smart-Klokje-v2.18-ESP32-2424S012-app.bin` | v2.18 für ESP32-2424S012C-I: nur die App | `0x10000` |
-| `Smart-Klokje-v2.18-ESP32-S3-Touch-LCD-1.85C-full.bin` | v2.18 für ESP32-S3-Touch-LCD-1.85C: komplett | `0x0` |
-| `Smart-Klokje-v2.18-ESP32-S3-Touch-LCD-1.85C-app.bin` | v2.18 für ESP32-S3-Touch-LCD-1.85C: nur die App | `0x10000` |
-| `Smart-Klokje-v2.18-ESP32-4848S040C-full.bin` | v2.18 für ESP32-4848S040C: komplett | `0x0` |
-| `Smart-Klokje-v2.18-ESP32-4848S040C-app.bin` | v2.18 für ESP32-4848S040C: nur die App | `0x10000` |
-| `Smart-Klokje-v2.17-ESP32-2424S012-full.bin` | v2.17 für ESP32-2424S012C-I (Gerätekennung für OTA): komplett | `0x0` |
-| `Smart-Klokje-v2.17-ESP32-2424S012-app.bin` | v2.17 für ESP32-2424S012C-I: nur die App | `0x10000` |
-| `Smart-Klokje-v2.17-ESP32-S3-Touch-LCD-1.85C-full.bin` | v2.17 für ESP32-S3-Touch-LCD-1.85C: komplett | `0x0` |
-| `Smart-Klokje-v2.17-ESP32-S3-Touch-LCD-1.85C-app.bin` | v2.17 für ESP32-S3-Touch-LCD-1.85C: nur die App | `0x10000` |
-| `Smart-Klokje-v2.17-ESP32-4848S040C-full.bin` | v2.17 für ESP32-4848S040C (neu, ungetestet): komplett | `0x0` |
-| `Smart-Klokje-v2.17-ESP32-4848S040C-app.bin` | v2.17 für ESP32-4848S040C: nur die App | `0x10000` |
-| `Smart-Klokje-v2.16-ESP32-2424S012-full.bin` | v2.16 für ESP32-2424S012C-I (Quellordner heißt jetzt `smart-klokje/`): komplett | `0x0` |
-| `Smart-Klokje-v2.16-ESP32-2424S012-app.bin` | v2.16 für ESP32-2424S012C-I: nur die App | `0x10000` |
-| `Smart-Klokje-v2.16-ESP32-S3-Touch-LCD-1.85C-full.bin` | v2.16 für ESP32-S3-Touch-LCD-1.85C: komplett | `0x0` |
-| `Smart-Klokje-v2.16-ESP32-S3-Touch-LCD-1.85C-app.bin` | v2.16 für ESP32-S3-Touch-LCD-1.85C: nur die App | `0x10000` |
-| `Smart-Klokje-v2.15-ESP32-2424S012-full.bin` | v2.15 für ESP32-2424S012C-I: komplett | `0x0` |
-| `Smart-Klokje-v2.15-ESP32-2424S012-app.bin` | v2.15 für ESP32-2424S012C-I: nur die App | `0x10000` |
-| `Smart-Klokje-v2.15-ESP32-S3-Touch-LCD-1.85C-full.bin` | v2.15 für ESP32-S3-Touch-LCD-1.85C (Display-Fix, Farbbalken beim Start, Diagnose): komplett | `0x0` |
-| `Smart-Klokje-v2.15-ESP32-S3-Touch-LCD-1.85C-app.bin` | v2.15 für ESP32-S3-Touch-LCD-1.85C: nur die App | `0x10000` |
-| `Smart-Klokje-v2.14-ESP32-2424S012-full.bin` | v2.14 für ESP32-2424S012C-I: komplett | `0x0` |
-| `Smart-Klokje-v2.14-ESP32-2424S012-app.bin` | v2.14 für ESP32-2424S012C-I: nur die App | `0x10000` |
-| `Smart-Klokje-v2.14-ESP32-S3-Touch-LCD-1.85C-full.bin` | v2.14 für ESP32-S3-Touch-LCD-1.85C: komplett | `0x0` |
-| `Smart-Klokje-v2.14-ESP32-S3-Touch-LCD-1.85C-app.bin` | v2.14 für ESP32-S3-Touch-LCD-1.85C: nur die App | `0x10000` |
-| `Smart-Klokje-v2.13-full.bin` | v2.13 (Vorschaubilder, Touch-Justierung, Hostname): komplett | `0x0` |
-| `Smart-Klokje-v2.13-app.bin` | v2.13: nur die App | `0x10000` |
-| `Smart-Klokje-v2.12-full.bin` | v2.12 (OTA-Update repariert): komplett | `0x0` |
-| `Smart-Klokje-v2.12-app.bin` | v2.12: nur die App | `0x10000` |
-| `Smart-Klokje-v2.11-full.bin` | v2.11 (Version bei IP-Anzeige): komplett | `0x0` |
-| `Smart-Klokje-v2.11-app.bin` | v2.11: nur die App | `0x10000` |
-| `Smart-Klokje-v2.10-full.bin` | v2.10 (Drehung, Zeitzone, OTA-Update): komplett | `0x0` |
-| `Smart-Klokje-v2.10-app.bin` | v2.10: nur die App | `0x10000` |
-| `Smart-Klokje-v2-full.bin` | v2: Bootloader + Partitionstabelle + boot_app0 + App | `0x0` |
-| `Smart-Klokje-v2-app.bin` | v2: nur die App | `0x10000` |
-| `RundUhr-v1-full.bin` | v1 (nur analoge Uhr), komplett | `0x0` |
-| `RundUhr-v1-app.bin` | v1, nur die App | `0x10000` |
+| `Smart-Klokje-v2.26-ESP32-2424S012-full.bin` | v2.26 for ESP32-2424S012 (all texts in English: display, web pages, README): complete | `0x0` |
+| `Smart-Klokje-v2.26-ESP32-2424S012-app.bin` | v2.26 for ESP32-2424S012: app only | `0x10000` |
+| `Smart-Klokje-v2.26-ESP32-S3-Touch-LCD-1.85C-full.bin` | v2.26 for ESP32-S3-Touch-LCD-1.85C (all texts in English): complete | `0x0` |
+| `Smart-Klokje-v2.26-ESP32-S3-Touch-LCD-1.85C-app.bin` | v2.26 for ESP32-S3-Touch-LCD-1.85C: app only | `0x10000` |
+| `Smart-Klokje-v2.26-ESP32-4848S040C-full.bin` | v2.26 for ESP32-4848S040C (all texts in English): complete | `0x0` |
+| `Smart-Klokje-v2.26-ESP32-4848S040C-app.bin` | v2.26 for ESP32-4848S040C: app only | `0x10000` |
+| `Smart-Klokje-v2.25-ESP32-2424S012-full.bin` | v2.25 for ESP32-2424S012 (update page shows device name and matching file, hostname in page title): complete | `0x0` |
+| `Smart-Klokje-v2.25-ESP32-2424S012-app.bin` | v2.25 for ESP32-2424S012: app only | `0x10000` |
+| `Smart-Klokje-v2.25-ESP32-S3-Touch-LCD-1.85C-full.bin` | v2.25 for ESP32-S3-Touch-LCD-1.85C (device name on update page, hostname in page title): complete | `0x0` |
+| `Smart-Klokje-v2.25-ESP32-S3-Touch-LCD-1.85C-app.bin` | v2.25 for ESP32-S3-Touch-LCD-1.85C: app only | `0x10000` |
+| `Smart-Klokje-v2.25-ESP32-4848S040C-full.bin` | v2.25 for ESP32-4848S040C (device name on update page, hostname in page title): complete | `0x0` |
+| `Smart-Klokje-v2.25-ESP32-4848S040C-app.bin` | v2.25 for ESP32-4848S040C: app only | `0x10000` |
+| `Smart-Klokje-v2.24-ESP32-2424S012-full.bin` | v2.24 for ESP32-2424S012 (smooth font in all clock designs, date and messages; smooth 7-segment): complete | `0x0` |
+| `Smart-Klokje-v2.24-ESP32-2424S012-app.bin` | v2.24 for ESP32-2424S012: app only | `0x10000` |
+| `Smart-Klokje-v2.24-ESP32-S3-Touch-LCD-1.85C-full.bin` | v2.24 for ESP32-S3-Touch-LCD-1.85C (smooth font everywhere): complete | `0x0` |
+| `Smart-Klokje-v2.24-ESP32-S3-Touch-LCD-1.85C-app.bin` | v2.24 for ESP32-S3-Touch-LCD-1.85C: app only | `0x10000` |
+| `Smart-Klokje-v2.24-ESP32-4848S040C-full.bin` | v2.24 for ESP32-4848S040C (smooth font everywhere): complete | `0x0` |
+| `Smart-Klokje-v2.24-ESP32-4848S040C-app.bin` | v2.24 for ESP32-4848S040C: app only | `0x10000` |
+| `Smart-Klokje-v2.23-ESP32-2424S012-full.bin` | v2.23 for ESP32-2424S012 (smooth font on the button pages, with umlauts): complete | `0x0` |
+| `Smart-Klokje-v2.23-ESP32-2424S012-app.bin` | v2.23 for ESP32-2424S012: app only | `0x10000` |
+| `Smart-Klokje-v2.23-ESP32-S3-Touch-LCD-1.85C-full.bin` | v2.23 for ESP32-S3-Touch-LCD-1.85C (smooth font on the button pages): complete | `0x0` |
+| `Smart-Klokje-v2.23-ESP32-S3-Touch-LCD-1.85C-app.bin` | v2.23 for ESP32-S3-Touch-LCD-1.85C: app only | `0x10000` |
+| `Smart-Klokje-v2.23-ESP32-4848S040C-full.bin` | v2.23 for ESP32-4848S040C (smooth font on the button pages): complete | `0x0` |
+| `Smart-Klokje-v2.23-ESP32-4848S040C-app.bin` | v2.23 for ESP32-4848S040C: app only | `0x10000` |
+| `Smart-Klokje-v2.22-ESP32-2424S012-full.bin` | v2.22 for ESP32-2424S012 (crash fix for Tiles design and design switching): complete | `0x0` |
+| `Smart-Klokje-v2.22-ESP32-2424S012-app.bin` | v2.22 for ESP32-2424S012: app only | `0x10000` |
+| `Smart-Klokje-v2.22-ESP32-S3-Touch-LCD-1.85C-full.bin` | v2.22 for ESP32-S3-Touch-LCD-1.85C (crash fix): complete | `0x0` |
+| `Smart-Klokje-v2.22-ESP32-S3-Touch-LCD-1.85C-app.bin` | v2.22 for ESP32-S3-Touch-LCD-1.85C: app only | `0x10000` |
+| `Smart-Klokje-v2.22-ESP32-4848S040C-full.bin` | v2.22 for ESP32-4848S040C (crash fix): complete | `0x0` |
+| `Smart-Klokje-v2.22-ESP32-4848S040C-app.bin` | v2.22 for ESP32-4848S040C: app only | `0x10000` |
+| `Smart-Klokje-v2.21-ESP32-2424S012-full.bin` | v2.21 for ESP32-2424S012 (Neon and Tiles styles, gloss and anti-aliasing): complete | `0x0` |
+| `Smart-Klokje-v2.21-ESP32-2424S012-app.bin` | v2.21 for ESP32-2424S012: app only | `0x10000` |
+| `Smart-Klokje-v2.21-ESP32-S3-Touch-LCD-1.85C-full.bin` | v2.21 for ESP32-S3-Touch-LCD-1.85C (Neon and Tiles styles, gloss and anti-aliasing): complete | `0x0` |
+| `Smart-Klokje-v2.21-ESP32-S3-Touch-LCD-1.85C-app.bin` | v2.21 for ESP32-S3-Touch-LCD-1.85C: app only | `0x10000` |
+| `Smart-Klokje-v2.21-ESP32-4848S040C-full.bin` | v2.21 for ESP32-4848S040C (Neon and Tiles styles, gloss and anti-aliasing): complete | `0x0` |
+| `Smart-Klokje-v2.21-ESP32-4848S040C-app.bin` | v2.21 for ESP32-4848S040C: app only | `0x10000` |
+| `Smart-Klokje-v2.20-ESP32-2424S012-full.bin` | v2.20 for ESP32-2424S012 (Home Assistant trigger via webhook): complete | `0x0` |
+| `Smart-Klokje-v2.20-ESP32-2424S012-app.bin` | v2.20 for ESP32-2424S012: app only | `0x10000` |
+| `Smart-Klokje-v2.20-ESP32-S3-Touch-LCD-1.85C-full.bin` | v2.20 for ESP32-S3-Touch-LCD-1.85C (Home Assistant trigger via webhook): complete | `0x0` |
+| `Smart-Klokje-v2.20-ESP32-S3-Touch-LCD-1.85C-app.bin` | v2.20 for ESP32-S3-Touch-LCD-1.85C: app only | `0x10000` |
+| `Smart-Klokje-v2.20-ESP32-4848S040C-full.bin` | v2.20 for ESP32-4848S040C (Home Assistant trigger via webhook): complete | `0x0` |
+| `Smart-Klokje-v2.20-ESP32-4848S040C-app.bin` | v2.20 for ESP32-4848S040C: app only | `0x10000` |
+| `Smart-Klokje-v2.19-ESP32-2424S012-full.bin` | v2.19 for ESP32-2424S012 (unchanged round layout, version bump only): complete | `0x0` |
+| `Smart-Klokje-v2.19-ESP32-2424S012-app.bin` | v2.19 for ESP32-2424S012: app only | `0x10000` |
+| `Smart-Klokje-v2.19-ESP32-S3-Touch-LCD-1.85C-full.bin` | v2.19 for ESP32-S3-Touch-LCD-1.85C (unchanged round layout): complete | `0x0` |
+| `Smart-Klokje-v2.19-ESP32-S3-Touch-LCD-1.85C-app.bin` | v2.19 for ESP32-S3-Touch-LCD-1.85C: app only | `0x10000` |
+| `Smart-Klokje-v2.19-ESP32-4848S040C-full.bin` | v2.19 for ESP32-4848S040C (rectangular clock faces and button pages): complete | `0x0` |
+| `Smart-Klokje-v2.19-ESP32-4848S040C-app.bin` | v2.19 for ESP32-4848S040C: app only | `0x10000` |
+| `Smart-Klokje-v2.18-ESP32-2424S012-full.bin` | v2.18 for ESP32-2424S012 (Home Assistant integration, faders): complete | `0x0` |
+| `Smart-Klokje-v2.18-ESP32-2424S012-app.bin` | v2.18 for ESP32-2424S012: app only | `0x10000` |
+| `Smart-Klokje-v2.18-ESP32-S3-Touch-LCD-1.85C-full.bin` | v2.18 for ESP32-S3-Touch-LCD-1.85C: complete | `0x0` |
+| `Smart-Klokje-v2.18-ESP32-S3-Touch-LCD-1.85C-app.bin` | v2.18 for ESP32-S3-Touch-LCD-1.85C: app only | `0x10000` |
+| `Smart-Klokje-v2.18-ESP32-4848S040C-full.bin` | v2.18 for ESP32-4848S040C: complete | `0x0` |
+| `Smart-Klokje-v2.18-ESP32-4848S040C-app.bin` | v2.18 for ESP32-4848S040C: app only | `0x10000` |
+| `Smart-Klokje-v2.17-ESP32-2424S012-full.bin` | v2.17 for ESP32-2424S012 (device tag for OTA): complete | `0x0` |
+| `Smart-Klokje-v2.17-ESP32-2424S012-app.bin` | v2.17 for ESP32-2424S012: app only | `0x10000` |
+| `Smart-Klokje-v2.17-ESP32-S3-Touch-LCD-1.85C-full.bin` | v2.17 for ESP32-S3-Touch-LCD-1.85C: complete | `0x0` |
+| `Smart-Klokje-v2.17-ESP32-S3-Touch-LCD-1.85C-app.bin` | v2.17 for ESP32-S3-Touch-LCD-1.85C: app only | `0x10000` |
+| `Smart-Klokje-v2.17-ESP32-4848S040C-full.bin` | v2.17 for ESP32-4848S040C (new, untested): complete | `0x0` |
+| `Smart-Klokje-v2.17-ESP32-4848S040C-app.bin` | v2.17 for ESP32-4848S040C: app only | `0x10000` |
+| `Smart-Klokje-v2.16-ESP32-2424S012-full.bin` | v2.16 for ESP32-2424S012 (source folder is now `smart-klokje/`): complete | `0x0` |
+| `Smart-Klokje-v2.16-ESP32-2424S012-app.bin` | v2.16 for ESP32-2424S012: app only | `0x10000` |
+| `Smart-Klokje-v2.16-ESP32-S3-Touch-LCD-1.85C-full.bin` | v2.16 for ESP32-S3-Touch-LCD-1.85C: complete | `0x0` |
+| `Smart-Klokje-v2.16-ESP32-S3-Touch-LCD-1.85C-app.bin` | v2.16 for ESP32-S3-Touch-LCD-1.85C: app only | `0x10000` |
+| `Smart-Klokje-v2.15-ESP32-2424S012-full.bin` | v2.15 for ESP32-2424S012: complete | `0x0` |
+| `Smart-Klokje-v2.15-ESP32-2424S012-app.bin` | v2.15 for ESP32-2424S012: app only | `0x10000` |
+| `Smart-Klokje-v2.15-ESP32-S3-Touch-LCD-1.85C-full.bin` | v2.15 for ESP32-S3-Touch-LCD-1.85C (display fix, color bars at startup, diagnostics): complete | `0x0` |
+| `Smart-Klokje-v2.15-ESP32-S3-Touch-LCD-1.85C-app.bin` | v2.15 for ESP32-S3-Touch-LCD-1.85C: app only | `0x10000` |
+| `Smart-Klokje-v2.14-ESP32-2424S012-full.bin` | v2.14 for ESP32-2424S012: complete | `0x0` |
+| `Smart-Klokje-v2.14-ESP32-2424S012-app.bin` | v2.14 for ESP32-2424S012: app only | `0x10000` |
+| `Smart-Klokje-v2.14-ESP32-S3-Touch-LCD-1.85C-full.bin` | v2.14 for ESP32-S3-Touch-LCD-1.85C: complete | `0x0` |
+| `Smart-Klokje-v2.14-ESP32-S3-Touch-LCD-1.85C-app.bin` | v2.14 for ESP32-S3-Touch-LCD-1.85C: app only | `0x10000` |
+| `Smart-Klokje-v2.13-full.bin` | v2.13 (preview images, touch tuning, hostname): complete | `0x0` |
+| `Smart-Klokje-v2.13-app.bin` | v2.13: app only | `0x10000` |
+| `Smart-Klokje-v2.12-full.bin` | v2.12 (OTA update fixed): complete | `0x0` |
+| `Smart-Klokje-v2.12-app.bin` | v2.12: app only | `0x10000` |
+| `Smart-Klokje-v2.11-full.bin` | v2.11 (version shown with IP): complete | `0x0` |
+| `Smart-Klokje-v2.11-app.bin` | v2.11: app only | `0x10000` |
+| `Smart-Klokje-v2.10-full.bin` | v2.10 (rotation, time zone, OTA update): complete | `0x0` |
+| `Smart-Klokje-v2.10-app.bin` | v2.10: app only | `0x10000` |
+| `Smart-Klokje-v2-full.bin` | v2: bootloader + partition table + boot_app0 + app | `0x0` |
+| `Smart-Klokje-v2-app.bin` | v2: app only | `0x10000` |
+| `RundUhr-v1-full.bin` | v1 (analog clock only), complete | `0x0` |
+| `RundUhr-v1-app.bin` | v1, app only | `0x10000` |
 
-Von älteren Versionen auf v2.17 reicht das App-Image: WLAN-Daten und Farben bleiben erhalten.
+Coming from an older version, the app image is enough: Wi-Fi credentials and colors are kept.
 
-    esptool.py --chip esp32c3 write_flash 0x10000 Smart-Klokje-v2.17-ESP32-2424S012-app.bin
+    esptool.py --chip esp32c3 write_flash 0x10000 Smart-Klokje-v2.26-ESP32-2424S012-app.bin
 
-Komplett flashen (z. B. bei neuem Board):
+Full flash (e.g. for a new board):
 
-    esptool.py --chip esp32c3 write_flash 0x0 Smart-Klokje-v2.17-ESP32-2424S012-full.bin
-    esptool.py --chip esp32s3 write_flash 0x0 Smart-Klokje-v2.17-ESP32-S3-Touch-LCD-1.85C-full.bin
-    esptool.py --chip esp32s3 write_flash 0x0 Smart-Klokje-v2.17-ESP32-4848S040C-full.bin
+    esptool.py --chip esp32c3 write_flash 0x0 Smart-Klokje-v2.26-ESP32-2424S012-full.bin
+    esptool.py --chip esp32s3 write_flash 0x0 Smart-Klokje-v2.26-ESP32-S3-Touch-LCD-1.85C-full.bin
+    esptool.py --chip esp32s3 write_flash 0x0 Smart-Klokje-v2.26-ESP32-4848S040C-full.bin
 
-Das Waveshare-Board und das ESP32-4848S040C beim ersten Mal immer mit der **-full.bin** flashen (andere Partitionstabelle als die Werks-Firmware). Die Update-Seite der Uhr lehnt Dateien für ein anderes Gerät ab; zwischen den beiden ESP32-S3-Geräten gelingt das erst mit Dateien ab v2.17, die eine Gerätekennung tragen.
+Always flash the Waveshare board and the ESP32-4848S040C with the **-full.bin** the first time (different partition table than the factory firmware). The clock's update page rejects files for a different device; between the two ESP32-S3 devices this only works with files from v2.17 on, which carry a device tag.
 
-**Ab v2.12 geht es auch ohne Kabel** (in v2.10 und v2.11 lehnt die Update-Seite wegen eines Fehlers jede Datei ab, dort einmal per USB/Web-Flasher auf v2.12 gehen): `http://SmartKlokje-XXXX.local/update` öffnen und die `…-app.bin` hochladen.
+**Since v2.12 it also works without a cable** (in v2.10 and v2.11 the update page rejects every file because of a bug; there, move to v2.12 once via USB/web flasher): open `http://SmartKlokje-XXXX.local/update` and upload the `…-app.bin`.
 
-**Wichtig nach einem Update über WLAN:** Die Uhr läuft dann eventuell aus dem zweiten App-Bereich (`app1`). Ein späteres USB-Update nur mit der App-Datei an `0x10000` würde dann ignoriert. Per USB deshalb die **-full.bin** an `0x0` flashen; sie setzt auch die Auswahl des App-Bereichs zurück. Einstellungen bleiben dabei erhalten.
+**Important after an update over Wi-Fi:** the clock may then run from the second app partition (`app1`). A later USB update with only the app file at `0x10000` would then be ignored. Via USB, therefore, flash the **-full.bin** at `0x0`; it also resets the app partition selection. Settings are kept.
 
-Alternativ im Browser mit dem allgemeinen ESP Web-Flasher im Ordner `docs/` (siehe `docs/README.md`): Datei aus diesem Ordner wählen, `…-full.bin` per Full-Flash, `…-app.bin` per App-Flash.
+Alternatively in the browser with the generic ESP web flasher in the `docs/` folder (see `docs/README.md`): choose a file from this folder, `…-full.bin` via full flash, `…-app.bin` via app flash.

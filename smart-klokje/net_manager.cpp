@@ -33,7 +33,7 @@ static String htmlEscape(const String &in) {
 
 // Gemeinsames Layout aller Seiten: komplett eingebettet (kein CDN, keine externen Dateien),
 // ca. 3 KB. Farben als CSS-Variablen, helles Schema automatisch nach Systemeinstellung.
-static const char PAGE_HEAD[] PROGMEM = R"HTML(<!doctype html><html lang="de"><head>
+static const char PAGE_HEAD[] PROGMEM = R"HTML(<!doctype html><html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="dark light"><title>)HTML";
 static const char PAGE_HEAD2[] PROGMEM = R"HTML( · Smart-Klokje</title><style>
@@ -69,7 +69,7 @@ output{font-weight:600;color:var(--ac)}pre{white-space:pre-wrap;font-size:.82em;
 .k1 .ku,.k2 .ku,.k0 .kh,.k2 .kb,.m0 .mc{display:none}
 footer{text-align:center;color:var(--mut);font-size:.8em;padding:0 0 24px}
 </style></head><body><header><div class=top><svg width=26 height=26 viewBox="0 0 26 26"><circle cx=13 cy=13 r=11.5 fill=none stroke="#ff5a4e" stroke-width=2.5 /><path d="M13 6v7l5 3" fill=none stroke="currentColor" stroke-width=2.2 stroke-linecap=round /></svg><b>Smart-Klokje</b><span>v)HTML" FW_VERSION R"HTML(</span></div>
-<nav><a href=/>Status</a><a href=/design>Design</a><a href=/buttons>Buttons</a><a href=/zeit>Zeitzone</a><a href=/touch>Touch</a><a href=/update>Update</a><a href=/wifi>WLAN</a></nav></header><main>)HTML";
+<nav><a href=/>Status</a><a href=/design>Design</a><a href=/buttons>Buttons</a><a href=/time>Time zone</a><a href=/touch>Touch</a><a href=/update>Update</a><a href=/wifi>Wi-Fi</a></nav></header><main>)HTML";
 static const char PAGE_TAIL[] PROGMEM =
     "</main><footer>Smart-Klokje v" FW_VERSION "</footer><script>for(const a of document.querySelectorAll('nav a'))"
     "if(a.pathname==location.pathname)a.className='on'</script></body></html>";
@@ -95,11 +95,11 @@ void NetManager::begin() {
   registerRoutes();
 
   if (_s.wifiSsid.isEmpty()) {
-    Serial.println("[WLAN] Keine Zugangsdaten gespeichert -> Setup-Portal");
+    Serial.println("[WiFi] No credentials stored -> setup portal");
     startPortal();
     return;
   }
-  Serial.printf("[WLAN] Verbinde mit \"%s\" ...\n", _s.wifiSsid.c_str());
+  Serial.printf("[WiFi] Connecting to \"%s\" ...\n", _s.wifiSsid.c_str());
   WiFi.mode(WIFI_STA);
   WiFi.setAutoReconnect(true);
   WiFi.begin(_s.wifiSsid.c_str(), _s.wifiPass.c_str());
@@ -109,14 +109,14 @@ void NetManager::begin() {
 
 void NetManager::onConnected() {
   _mode = Mode::Connected;
-  Serial.printf("[WLAN] Verbunden, IP %s\n", WiFi.localIP().toString().c_str());
+  Serial.printf("[WiFi] Connected, IP %s\n", WiFi.localIP().toString().c_str());
   configTzTime(_s.tz.c_str(), "pool.ntp.org", "time.cloudflare.com", "ptbtime1.ptb.de");
   if (MDNS.begin(_s.hostname.c_str())) MDNS.addService("http", "tcp", 80);
   if (!_serverStarted) { _server.begin(); _serverStarted = true; }
 }
 
 void NetManager::scanNetworks() {
-  Serial.println("[WLAN] Suche Netzwerke ...");
+  Serial.println("[WiFi] Scanning networks ...");
   int n = WiFi.scanNetworks(false, false);
   _scanOptions = "";
   for (int i = 0; i < n; i++) {
@@ -128,10 +128,10 @@ void NetManager::scanNetworks() {
     if (dup) continue;
     String e = htmlEscape(ssid);
     _scanOptions += "<option value=\"" + e + "\">" + e + " (" + String(WiFi.RSSI(i)) + " dBm" +
-                    (WiFi.encryptionType(i) == WIFI_AUTH_OPEN ? ", offen" : "") + ")</option>";
+                    (WiFi.encryptionType(i) == WIFI_AUTH_OPEN ? ", open" : "") + ")</option>";
   }
   WiFi.scanDelete();
-  Serial.printf("[WLAN] %d Netzwerke gefunden\n", n);
+  Serial.printf("[WiFi] %d networks found\n", n);
 }
 
 void NetManager::startPortal() {
@@ -146,7 +146,7 @@ void NetManager::startPortal() {
   if (!_serverStarted) { _server.begin(); _serverStarted = true; }
   _mode = Mode::Portal;
   _modeSince = _lastPortalActivity = millis();
-  Serial.printf("[WLAN] Setup-AP \"%s\" aktiv, http://%s/\n", AP_SSID,
+  Serial.printf("[WiFi] Setup AP \"%s\" active, http://%s/\n", AP_SSID,
                 WiFi.softAPIP().toString().c_str());
 }
 
@@ -158,7 +158,7 @@ void NetManager::loop() {
       if (WiFi.status() == WL_CONNECTED) {
         onConnected();
       } else if (now - _modeSince > CONNECT_TIMEOUT_MS) {
-        Serial.println("[WLAN] Verbindung fehlgeschlagen -> Setup-Portal");
+        Serial.println("[WiFi] Connection failed -> setup portal");
         startPortal();
       }
       break;
@@ -172,7 +172,7 @@ void NetManager::loop() {
       // Niemand richtet etwas ein, aber es gibt gespeicherte Daten
       // (z. B. Router war nur kurz aus) -> neu starten und erneut versuchen.
       if (!_s.wifiSsid.isEmpty() && now - _lastPortalActivity > PORTAL_IDLE_MS) {
-        Serial.println("[WLAN] Portal-Timeout -> Neustart");
+        Serial.println("[WiFi] Portal timeout -> restart");
         ESP.restart();
       }
       break;
@@ -209,8 +209,12 @@ void NetManager::registerRoutes() {
   _server.on("/design", HTTP_POST, [this] { handleDesignSave(); });
   _server.on("/buttons", HTTP_GET, [this] { handleButtonsForm(); });
   _server.on("/buttons", HTTP_POST, [this] { handleButtonsSave(); });
-  _server.on("/zeit", HTTP_GET, [this] { handleTimeForm(); });
-  _server.on("/zeit", HTTP_POST, [this] { handleTimeSave(); });
+  _server.on("/time", HTTP_GET, [this] { handleTimeForm(); });
+  _server.on("/time", HTTP_POST, [this] { handleTimeSave(); });
+  _server.on("/zeit", HTTP_GET, [this] {   // alte Adresse (bis v2.25), z. B. Lesezeichen
+    _server.sendHeader("Location", "/time", true);
+    _server.send(301, "text/plain", "");
+  });
   _server.on("/update", HTTP_GET, [this] { handleUpdateForm(); });
   _server.on("/update", HTTP_POST, [this] { handleUpdateDone(); }, [this] { handleUpdateUpload(); });
   _server.on("/thumb", HTTP_GET, [this] {
@@ -223,7 +227,7 @@ void NetManager::registerRoutes() {
   _server.on("/touch", HTTP_POST, [this] { handleTouchSave(); });
   _server.on("/touchlog", HTTP_GET, [this] {
     _server.sendHeader("Cache-Control", "no-store");
-    _server.send(200, "text/plain; charset=utf-8", _touchLog.length() ? _touchLog : String("(noch keine Geste)"));
+    _server.send(200, "text/plain; charset=utf-8", _touchLog.length() ? _touchLog : String("(no gesture yet)"));
   });
   _server.on("/test", HTTP_GET, [this] { handleButtonTest(); });
   _server.on("/ha", HTTP_POST, [this] { handleHaSave(); });
@@ -250,48 +254,48 @@ void NetManager::handleRoot() {
   tm lt;
   localtime_r(&t, &lt);
   char buf[32];
-  strftime(buf, sizeof(buf), "%d.%m.%Y, %H:%M:%S", &lt);
+  strftime(buf, sizeof(buf), "%Y-%m-%d %H:%M:%S", &lt);
   int rssi = WiFi.RSSI();
-  const char *q = rssi > -60 ? "sehr gut" : rssi > -70 ? "gut" : rssi > -80 ? "mäßig" : "schwach";
+  const char *q = rssi > -60 ? "excellent" : rssi > -70 ? "good" : rssi > -80 ? "fair" : "weak";
 
   String b = "<h1>Status</h1><div class=box><dl class=kv>";
-  b += "<dt>Uhrzeit</dt><dd>" + String(timeSynced() ? buf : "noch nicht synchronisiert") + "</dd>";
+  b += "<dt>Time</dt><dd>" + String(timeSynced() ? buf : "not synchronized yet") + "</dd>";
   b += "<dt>Design</dt><dd>" + String(designName(_s.design)) + "</dd>";
-  b += "<dt>Drehung</dt><dd>" + String(_s.rotation * 90) + "°</dd>";
-  b += "<dt>WLAN</dt><dd>" + htmlEscape(_s.wifiSsid) + "</dd>";
+  b += "<dt>Rotation</dt><dd>" + String(_s.rotation * 90) + "°</dd>";
+  b += "<dt>Wi-Fi</dt><dd>" + htmlEscape(_s.wifiSsid) + "</dd>";
   b += "<dt>Signal</dt><dd>" + String(rssi) + " dBm (" + q + ")</dd>";
-  b += "<dt>Adresse</dt><dd>" + WiFi.localIP().toString() + " · " + htmlEscape(_s.hostname) + ".local</dd>";
+  b += "<dt>Address</dt><dd>" + WiFi.localIP().toString() + " · " + htmlEscape(_s.hostname) + ".local</dd>";
   b += "<dt>Firmware</dt><dd>v" FW_VERSION "</dd>";
-  b += "<dt>Gerät</dt><dd>" + htmlEscape(board::NAME) + "</dd>";
+  b += "<dt>Device</dt><dd>" + htmlEscape(board::NAME) + "</dd>";
   b += "<dt>Hardware</dt><dd><small>" + htmlEscape(board::info()) + "</small></dd></dl></div>";
   b += "<div class=tiles>"
-       "<a href=/design>Design &amp; Farben<small>Zifferblatt, Farben, Drehung</small></a>"
+       "<a href=/design>Design &amp; colors<small>Clock face, colors, rotation</small></a>"
        "<a href=/buttons>Buttons<small>URLs &amp; Home Assistant</small></a>"
-       "<a href=/zeit>Zeitzone<small>inkl. Sommerzeit</small></a>"
-       "<a href=/touch>Touch<small>Wischen justieren</small></a>"
-       "<a href=/update>Update<small>Firmware über WLAN</small></a>"
-       "<a href=/wifi>WLAN<small>Netz wechseln</small></a></div>";
+       "<a href=/time>Time zone<small>incl. daylight saving</small></a>"
+       "<a href=/touch>Touch<small>Tune swipes</small></a>"
+       "<a href=/update>Update<small>Firmware over Wi-Fi</small></a>"
+       "<a href=/wifi>Wi-Fi<small>Change network</small></a></div>";
   _server.send(200, "text/html; charset=utf-8", page(b));
 }
 
 void NetManager::handleWifiForm() {
   if (captiveRedirect()) return;
   _lastPortalActivity = millis();
-  String b = "<h1>WLAN einrichten</h1>";
+  String b = "<h1>Wi-Fi setup</h1>";
   b += "<form method=post action=/wifi><div class=box>";
-  b += "<label>Gefundene Netzwerke</label><select onchange=\"document.getElementById('s').value=this.value\">";
-  b += "<option value=\"\">– auswählen –</option>" + _scanOptions + "</select>";
-  b += "<p><small><a href=/rescan>Neu suchen</a></small></p>";
-  b += "<label for=s>Netzwerkname (SSID)</label><input id=s name=ssid maxlength=32 required value=\"" +
+  b += "<label>Networks found</label><select onchange=\"document.getElementById('s').value=this.value\">";
+  b += "<option value=\"\">– select –</option>" + _scanOptions + "</select>";
+  b += "<p><small><a href=/rescan>Scan again</a></small></p>";
+  b += "<label for=s>Network name (SSID)</label><input id=s name=ssid maxlength=32 required value=\"" +
        htmlEscape(_s.wifiSsid) + "\">";
-  b += "<label for=p>Passwort</label><input id=p name=pass type=password maxlength=64></div>";
-  b += "<button type=submit>Speichern &amp; neu starten</button></form>";
-  b += "<form method=post action=/hostname><div class=box><h2>Gerätename im Netz</h2>"
+  b += "<label for=p>Password</label><input id=p name=pass type=password maxlength=64></div>";
+  b += "<button type=submit>Save &amp; restart</button></form>";
+  b += "<form method=post action=/hostname><div class=box><h2>Device name on the network</h2>"
        "<label for=h>Hostname</label><input id=h name=host maxlength=" + String(HOSTNAME_MAX) +
        " pattern=\"[A-Za-z0-9]([A-Za-z0-9\\-]*[A-Za-z0-9])?\" value=\"" + htmlEscape(_s.hostname) + "\">"
-       "<small>Buchstaben, Ziffern und Bindestrich. Die Uhr ist danach unter "
-       "<b>http://&lt;name&gt;.local</b> erreichbar und erscheint so im Router. Leer lassen = Standard: " +
-       defaultHostname() + "</small></div><button type=submit>Speichern &amp; neu starten</button></form>";
+       "<small>Letters, digits and hyphen. The clock is then reachable at "
+       "<b>http://&lt;name&gt;.local</b> and shows up like this in your router. Leave empty = default: " +
+       defaultHostname() + "</small></div><button type=submit>Save &amp; restart</button></form>";
   b += "<p><small>" + htmlEscape(board::NAME) + "<br>" + htmlEscape(board::info()) + "</small></p>";
   _server.send(200, "text/html; charset=utf-8", page(b));
 }
@@ -302,17 +306,17 @@ void NetManager::handleHostSave() {
   if (h.isEmpty()) h = defaultHostname();
   if (!validHostname(h)) {
     _server.send(400, "text/html; charset=utf-8",
-                 page("<h1>Fehler</h1><p>Ungültiger Name. Erlaubt sind A–Z, a–z, 0–9 und Bindestrich "
-                      "(nicht am Anfang oder Ende), höchstens 32 Zeichen.</p><p><a href=/wifi>Zurück</a></p>"));
+                 page("<h1>Error</h1><p>Invalid name. Allowed are A–Z, a–z, 0–9 and hyphen "
+                      "(not at the start or end), at most 32 characters.</p><p><a href=/wifi>Back</a></p>"));
     return;
   }
   settings::saveHostname(h);
   _s.hostname = h;
-  Serial.printf("[WLAN] Neuer Hostname \"%s\", Neustart\n", h.c_str());
+  Serial.printf("[WiFi] New hostname \"%s\", restarting\n", h.c_str());
   _server.send(200, "text/html; charset=utf-8",
-               page("<h1>Gespeichert</h1><div class=box>Die Uhr startet neu und ist gleich unter "
-                    "<a href=\"http://" + h + ".local/\">http://" + h + ".local</a> erreichbar.</div>"
-                    "<small>Manche Router zeigen den neuen Namen erst nach einiger Zeit an.</small>"));
+               page("<h1>Saved</h1><div class=box>The clock restarts and will shortly be reachable at "
+                    "<a href=\"http://" + h + ".local/\">http://" + h + ".local</a>.</div>"
+                    "<small>Some routers only show the new name after a while.</small>"));
   _restartPending = true;
   _restartAt = millis() + 1500;
 }
@@ -323,24 +327,24 @@ void NetManager::handleWifiSave() {
   ssid.trim();
   if (ssid.isEmpty() || ssid.length() > 32 || pass.length() > 64) {
     _server.send(400, "text/html; charset=utf-8",
-                 page("<h1>Fehler</h1><p>Ungültige Eingabe.</p><p><a href=/wifi>Zurück</a></p>"));
+                 page("<h1>Error</h1><p>Invalid input.</p><p><a href=/wifi>Back</a></p>"));
     return;
   }
   settings::saveWifi(ssid, pass);
   _s.wifiSsid = ssid;
   _s.wifiPass = pass;
-  Serial.printf("[WLAN] Neue Zugangsdaten für \"%s\" gespeichert, Neustart\n", ssid.c_str());
+  Serial.printf("[WiFi] New credentials for \"%s\" saved, restarting\n", ssid.c_str());
   _server.send(200, "text/html; charset=utf-8",
-               page("<h1>Gespeichert</h1><p>Die Uhr startet neu und verbindet sich mit <b>" +
-                    htmlEscape(ssid) + "</b>.</p><p><small>Klappt es nicht, erscheint der "
-                    "Setup-Zugangspunkt nach ca. 20 Sekunden erneut.</small></p>"));
+               page("<h1>Saved</h1><p>The clock restarts and connects to <b>" +
+                    htmlEscape(ssid) + "</b>.</p><p><small>If that fails, the setup "
+                    "access point appears again after about 20 seconds.</small></p>"));
   _restartPending = true;
   _restartAt = millis() + 1500;
 }
 
 void NetManager::handleNotFound() {
   if (captiveRedirect()) return;
-  _server.send(404, "text/plain", "Nicht gefunden");
+  _server.send(404, "text/plain", "Not found");
 }
 
 // --------------------------- Design & Farben ------------------------------
@@ -349,15 +353,15 @@ void NetManager::handleNotFound() {
 
 struct ColorField { const char *name; const char *label; uint32_t Theme::*field; };
 static const ColorField COLOR_FIELDS[] = {
-  {"bg",  "Hintergrund",                    &Theme::background},
-  {"rg",  "Ring / Lünette",                 &Theme::ring},
-  {"tk",  "Minutenstriche, Nebentexte",     &Theme::ticks},
-  {"th",  "Stunden-Indizes",                &Theme::ticksHour},
-  {"nu",  "Ziffern / Datum",                &Theme::numbers},
-  {"hh",  "Stundenzeiger / Stunden",        &Theme::hourHand},
-  {"mh",  "Minutenzeiger / Minuten",        &Theme::minuteHand},
-  {"sh",  "Sekundenzeiger / Sekunden",      &Theme::secondHand},
-  {"ce",  "Mittelpunkt / Akzent",           &Theme::center},
+  {"bg",  "Background",                     &Theme::background},
+  {"rg",  "Ring / bezel",                   &Theme::ring},
+  {"tk",  "Minute ticks, secondary text",   &Theme::ticks},
+  {"th",  "Hour markers",                   &Theme::ticksHour},
+  {"nu",  "Numerals / date",                &Theme::numbers},
+  {"hh",  "Hour hand / hours",              &Theme::hourHand},
+  {"mh",  "Minute hand / minutes",          &Theme::minuteHand},
+  {"sh",  "Second hand / seconds",          &Theme::secondHand},
+  {"ce",  "Center / accent",                &Theme::center},
 };
 
 static String hexColor(uint32_t c) {
@@ -378,8 +382,8 @@ static bool parseColor(const String &s, uint32_t &out) {
 void NetManager::handleDesignForm() {
   if (captiveRedirect()) return;
   String b;
-  b += "<h1>Design &amp; Farben</h1><form id=df method=post action=/design><div class=box><h2>Zifferblatt</h2>"
-       "<small>Antippen wählt das Design sofort. Die Vorschau zeigt deine gespeicherten Farben.</small><div class=grid>";
+  b += "<h1>Design &amp; colors</h1><form id=df method=post action=/design><div class=box><h2>Clock face</h2>"
+       "<small>Tap to select a design right away. The preview uses your saved colors.</small><div class=grid>";
   // Kennung der Farben, damit der Browser nach Farbänderungen neue Bilder lädt
   uint32_t h = 2166136261u;
   const uint8_t *tp = (const uint8_t *)&_s.theme;
@@ -391,20 +395,20 @@ void NetManager::handleDesignForm() {
          "<img loading=lazy alt=\"\"" BOARD_RECT_SEL(" style=\"border-radius:14px\"", "") " src=\"/thumb?d=" + String(d) + "&v=" + v + "\">" + designName(d) + "</label>";
   }
   b += "</div>";
-  b += "</div><div class=box><h2>Drehung</h2><select name=rot>";
+  b += "</div><div class=box><h2>Rotation</h2><select name=rot>";
   for (uint8_t r = 0; r < 4; r++) {
     b += "<option value=" + String(r) + (r == _s.rotation ? " selected" : "") + ">" +
-         String(r * 90) + "° im Uhrzeigersinn</option>";
+         String(r * 90) + "° clockwise</option>";
   }
-  b += "</select><p><small>Dreht Anzeige und Touch gemeinsam, z. B. wenn die Uhr anders eingebaut ist.</small></p>";
-  b += "</div><div class=box><h2>Farben</h2><small>Gelten für alle Designs.</small>";
+  b += "</select><p><small>Rotates display and touch together, e.g. if the clock is mounted differently.</small></p>";
+  b += "</div><div class=box><h2>Colors</h2><small>Apply to all designs.</small>";
   for (auto &f : COLOR_FIELDS) {
     b += "<div class=row><span>" + String(f.label) + "</span><input type=color name=" + f.name +
          " value=\"" + hexColor(_s.theme.*(f.field)) + "\"></div>";
   }
-  b += "</div><button type=submit>Speichern</button>";
-  b += "<button class=sec type=submit name=reset value=1>Standardfarben</button>";
-  b += "<button class=sec type=submit name=reset value=2>Neon-Farben</button></form>";
+  b += "</div><button type=submit>Save</button>";
+  b += "<button class=sec type=submit name=reset value=1>Default colors</button>";
+  b += "<button class=sec type=submit name=reset value=2>Neon colors</button></form>";
   _server.send(200, "text/html; charset=utf-8", page(b));
 }
 
@@ -448,46 +452,46 @@ void NetManager::handleButtonsForm() {
   if (captiveRedirect()) return;
   String b;
 #if BOARD_RECT
-  b += "<h1>Buttons</h1><p><small>Auf der Uhr nach rechts wischen: linke Seite mit "
-       "4 Dreiecken (oben, rechts, unten, links). Nach links wischen: rechte Seite mit 4 Vierteln. "
+  b += "<h1>Buttons</h1><p><small>Swipe right on the clock: left page with "
+       "4 triangles (top, right, bottom, left). Swipe left: right page with 4 quarters. "
 #else
-  b += "<h1>Buttons</h1><p><small>Auf der Uhr nach rechts wischen: linke Seite mit "
-       "4 runden Buttons. Nach links wischen: rechte Seite mit 4 Vierteln. "
+  b += "<h1>Buttons</h1><p><small>Swipe right on the clock: left page with "
+       "4 round buttons. Swipe left: right page with 4 quarters. "
 #endif
-       "Ein Button ruft entweder eine URL auf oder spricht Home Assistant an. "
-       "Unbelegte Buttons erscheinen blass.</small></p>";
+       "A button either calls a URL or talks to Home Assistant. "
+       "Unassigned buttons appear faded.</small></p>";
 
   // Home-Assistant-Zugang (gilt für alle Buttons)
   b += "<form method=post action=/ha><div class=box><h2>Home Assistant</h2>"
-       "<label for=hu>Adresse</label><input id=hu name=hu type=url maxlength=" + String(HA_URL_MAX) +
+       "<label for=hu>Address</label><input id=hu name=hu type=url maxlength=" + String(HA_URL_MAX) +
        " placeholder=\"http://homeassistant.local:8123\" value=\"" + htmlEscape(_s.haUrl) + "\">"
        "<label for=ht>Long-Lived Access Token</label><input id=ht name=ht type=password autocomplete=off maxlength=" +
        String(HA_TOKEN_MAX) + " placeholder=\"" +
-       (_s.haToken.length() ? "gespeichert – leer lassen = unverändert" : "in HA: Profil › Sicherheit › Token erstellen") +
+       (_s.haToken.length() ? "saved – leave empty = unchanged" : "in HA: Profile › Security › Create token") +
        "\">";
   if (_s.haToken.length())
     b += "<label class=row style=\"font-weight:400\"><input type=checkbox name=hx value=1 style=\"flex:0 0 20px\">"
-         "<span>Token löschen</span></label>";
-  b += "<p><small>Der Token wird nur auf der Uhr gespeichert und nie wieder angezeigt. "
-       "Ohne Zertifikatsprüfung bei https.</small></p>"
-       "<button type=submit>Zugang speichern</button>"
-       "<button class=sec type=button onclick=\"q('/hatest',this)\">Verbindung testen</button></div></form>";
+         "<span>Delete token</span></label>";
+  b += "<p><small>The token is stored on the clock only and never shown again. "
+       "No certificate check for https.</small></p>"
+       "<button type=submit>Save access</button>"
+       "<button class=sec type=button onclick=\"q('/hatest',this)\">Test connection</button></div></form>";
 
   b += "<form method=post action=/buttons>";
   for (int i = 0; i < BUTTON_COUNT; i++) {
     const ButtonCfg &c = _s.buttons[i];
     String n = String(i);
-    if (i == 0) b += BOARD_RECT ? "<h2>Linke Seite (Dreiecke)</h2>" : "<h2>Linke Seite (rund)</h2>";
-    if (i == 4) b += "<h2>Rechte Seite (Viertel)</h2>";
+    if (i == 0) b += BOARD_RECT ? "<h2>Left page (triangles)</h2>" : "<h2>Left page (round)</h2>";
+    if (i == 4) b += "<h2>Right page (quarters)</h2>";
     b += "<div class=\"box k" + String(c.kind) + " m" + String(c.haMode) + "\" id=b" + n +
-         "><b><span class=sw style=\"background:" + hexColor(c.color) + "\"></span>Taste " +
+         "><b><span class=sw style=\"background:" + hexColor(c.color) + "\"></span>Button " +
          String(i + 1) + ": " + buttonPosName(i) +
-         (designStyle(_s.design) == STYLE_TILES ? String(" · Kachel ") + buttonTileName(i) : String()) + "</b>";
+         (designStyle(_s.design) == STYLE_TILES ? String(" · tile ") + buttonTileName(i) : String()) + "</b>";
     b += "<div class=row><input name=l" + n + " maxlength=" + String(BUTTON_LABEL_MAX) +
-         " placeholder=Beschriftung value=\"" + htmlEscape(c.label) + "\">";
+         " placeholder=Label value=\"" + htmlEscape(c.label) + "\">";
     b += "<input type=color name=c" + n + " value=\"" + hexColor(c.color) + "\" style=\"flex:0 0 60px\"></div>";
     b += "<select name=k" + n + " onchange=\"K(this," + n + ")\">";
-    static const char *KINDS[] = {"URL aufrufen", "Home Assistant: Taste", "Home Assistant: Fader"};
+    static const char *KINDS[] = {"Call URL", "Home Assistant: button", "Home Assistant: fader"};
     for (int k = 0; k <= KIND_HA_FADER; k++)
       b += "<option value=" + String(k) + (c.kind == k ? " selected" : "") + ">" + KINDS[k] + "</option>";
     b += "</select>";
@@ -496,43 +500,43 @@ void NetManager::handleButtonsForm() {
          " placeholder=\"http://192.168.1.50/relay/0?turn=toggle\" value=\"" + htmlEscape(c.url) + "\">";
     b += "<select name=m" + n + " style=\"flex:0 0 90px\"><option value=0" + (c.post ? "" : " selected") +
          ">GET</option><option value=1" + (c.post ? " selected" : "") + ">POST</option></select></div>";
-    b += "<button class=sec type=button onclick=\"q('/test?i=" + n + "',this)\">Testen (gespeicherte URL)</button></div>";
+    b += "<button class=sec type=button onclick=\"q('/test?i=" + n + "',this)\">Test (saved URL)</button></div>";
     // Home Assistant
     b += "<div class=kh><label>entity_id</label><input name=e" + n + " maxlength=" + String(HA_ENTITY_MAX) +
-         " placeholder=\"light.wohnzimmer\" value=\"" + htmlEscape(c.entity) + "\" autocapitalize=off>";
-    b += "<div class=kb><label>Beim Tippen</label><select name=a" + n + " onchange=\"M(this," + n + ")\">";
-    static const char *MODES[] = {"automatisch (umschalten, starten, drücken …)", "Action senden", "Event senden",
-                                  "Trigger (Webhook, ohne Antwort)"};
+         " placeholder=\"light.living_room\" value=\"" + htmlEscape(c.entity) + "\" autocapitalize=off>";
+    b += "<div class=kb><label>On tap</label><select name=a" + n + " onchange=\"M(this," + n + ")\">";
+    static const char *MODES[] = {"automatic (toggle, start, press …)", "Send action", "Send event",
+                                  "Trigger (webhook, no response)"};
     for (int m = 0; m <= HA_TRIGGER; m++)
       b += "<option value=" + String(m) + (c.haMode == m ? " selected" : "") + ">" + MODES[m] + "</option>";
     b += "</select><div class=mc><div class=row><input name=s" + n + " maxlength=" + String(HA_CALL_MAX) +
-         " placeholder=\"light.turn_on / Event-Typ / Webhook-ID\" value=\"" + htmlEscape(c.haCall) + "\" autocapitalize=off></div>"
+         " placeholder=\"light.turn_on / event type / webhook ID\" value=\"" + htmlEscape(c.haCall) + "\" autocapitalize=off></div>"
          "<input name=d" + n + " maxlength=" + String(HA_DATA_MAX) +
-         " placeholder='Daten (JSON, optional), z. B. {\"brightness_pct\":40}' value=\"" + htmlEscape(c.haData) +
+         " placeholder='Data (JSON, optional), e.g. {\"brightness_pct\":40}' value=\"" + htmlEscape(c.haData) +
          "\" autocapitalize=off></div></div>";
     b += "<div class=row><button class=sec type=button onclick=\"q('/hatest?i=" + n +
-         "',this)\">Zustand abfragen</button><button class=\"sec kb\" type=button onclick=\"q('/hatest?f=1&i=" + n +
-         "',this)\">Auslösen</button></div></div>";
+         "',this)\">Query state</button><button class=\"sec kb\" type=button onclick=\"q('/hatest?f=1&i=" + n +
+         "',this)\">Fire</button></div></div>";
     b += "</div>";
   }
-  b += "<div class=box><small><b>Home Assistant: Taste</b> zeigt den Zustand der Entity und löst beim Tippen "
-       "eine Action aus. Automatisch heißt: light, switch, fan, cover, input_boolean … umschalten, "
-       "script/scene starten, button drücken, lock auf-/zuschließen, Sensoren nur anzeigen. "
-       "Eine eigene Action (z. B. <code>light.turn_on</code>) bekommt die entity_id plus die JSON-Daten; "
-       "ein Event (z. B. <code>klokje_taste</code>) die Daten und, falls eingetragen, die entity_id. "
-       "Ein <b>Trigger</b> ruft den Webhook mit der eingetragenen ID auf (in HA: Automation mit Auslöser "
-       "„Webhook“), schickt die JSON-Daten mit und wartet nicht auf eine Antwort; die Uhr zeigt sofort "
-       "„gesendet“ und fragt keinen Zustand ab (entity_id kann leer bleiben, Token wird nicht gebraucht).<br><br>"
-       "<b>Home Assistant: Fader</b> stellt einen Wert ein: Helligkeit (light), Position (cover, valve), "
-       "Geschwindigkeit (fan), Lautstärke (media_player), Solltemperatur (climate) oder den Wert von "
-       "input_number/number. Auf der Uhr: "
-       BOARD_RECT_SEL("im Uhrzeigersinn über das Tortenstück ziehen (Design Kacheln: von unten nach oben); ",
-                      "runder Button von unten nach oben, Viertel im Uhrzeigersinn ziehen "
-                      "(Design Kacheln: von unten nach oben); ")
-       "gesendet wird beim Loslassen. Wer auf einem Fader beginnt, wechselt dabei nicht die Seite.</small></div>";
-  b += "<button type=submit>Speichern</button></form>";
+  b += "<div class=box><small><b>Home Assistant: button</b> shows the entity's state and fires an action "
+       "on tap. Automatic means: toggle light, switch, fan, cover, input_boolean …, "
+       "start script/scene, press button, lock/unlock lock, only display sensors. "
+       "A custom action (e.g. <code>light.turn_on</code>) receives the entity_id plus the JSON data; "
+       "an event (e.g. <code>klokje_button</code>) receives the data and, if set, the entity_id. "
+       "A <b>trigger</b> calls the webhook with the given ID (in HA: automation with trigger "
+       "“Webhook”), sends the JSON data along and does not wait for a response; the clock shows "
+       "“sent” right away and does not query any state (entity_id may stay empty, no token needed).<br><br>"
+       "<b>Home Assistant: fader</b> sets a value: brightness (light), position (cover, valve), "
+       "speed (fan), volume (media_player), target temperature (climate) or the value of "
+       "input_number/number. On the clock: "
+       BOARD_RECT_SEL("drag clockwise across the wedge (Tiles design: bottom to top); ",
+                      "round button from bottom to top, drag quarters clockwise "
+                      "(Tiles design: bottom to top); ")
+       "the value is sent on release. A gesture that starts on a fader never switches pages.</small></div>";
+  b += "<button type=submit>Save</button></form>";
   b += "<script>function q(u,el){const o=el.textContent;el.textContent='…';fetch(u).then(r=>r.text())"
-       ".then(x=>{el.textContent=o;alert(x)}).catch(e=>{el.textContent=o;alert('Fehler: '+e)})}"
+       ".then(x=>{el.textContent=o;alert(x)}).catch(e=>{el.textContent=o;alert('Error: '+e)})}"
        "function K(s,i){const d=document.getElementById('b'+i);d.className=d.className.replace(/k\\d/,'k'+s.value)}"
        "function M(s,i){const d=document.getElementById('b'+i);d.className=d.className.replace(/m\\d/,'m'+s.value)}"
        "</script>";
@@ -613,9 +617,9 @@ void NetManager::handleHaTest() {
     r = ha::testConnection(_s.haUrl, _s.haToken);
   } else {
     int i = _server.arg("i").toInt();
-    if (i < 0 || i >= BUTTON_COUNT) { _server.send(400, "text/plain", "ungueltig"); return; }
+    if (i < 0 || i >= BUTTON_COUNT) { _server.send(400, "text/plain", "invalid"); return; }
     r = _server.hasArg("f") ? ha::fire(_s, i) : ha::describe(_s, i);
-    r = "Gespeicherte Einstellung von Taste " + String(i + 1) + ":\n" + r;
+    r = "Saved settings of button " + String(i + 1) + ":\n" + r;
   }
   _server.sendHeader("Cache-Control", "no-store");
   _server.send(200, "text/plain; charset=utf-8", r);
@@ -623,7 +627,7 @@ void NetManager::handleHaTest() {
 
 void NetManager::handleButtonTest() {
   int i = _server.arg("i").toInt();
-  if (i < 0 || i >= BUTTON_COUNT) { _server.send(400, "text/plain", "ungueltig"); return; }
+  if (i < 0 || i >= BUTTON_COUNT) { _server.send(400, "text/plain", "invalid"); return; }
   String text;
   int code = sendButtonRequest(_s.buttons[i], text);
   _server.send(200, "text/plain; charset=utf-8", text + (code > 0 ? "" : " (" + String(code) + ")"));
@@ -642,8 +646,8 @@ static bool validTz(const String &tz) {
 void NetManager::handleTimeForm() {
   if (captiveRedirect()) return;
   String b;
-  b += "<h1>Zeitzone</h1><form method=post action=/zeit><div class=box>";
-  b += "<label for=z>Zeitzone</label><select id=z name=tz>";
+  b += "<h1>Time zone</h1><form method=post action=/time><div class=box>";
+  b += "<label for=z>Time zone</label><select id=z name=tz>";
   bool known = false;
   for (int i = 0; i < TIMEZONE_COUNT; i++) {
     bool sel = _s.tz == TIMEZONES[i].posix;
@@ -651,12 +655,12 @@ void NetManager::handleTimeForm() {
     b += "<option value=\"" + String(TIMEZONES[i].posix) + "\"" + (sel ? " selected" : "") + ">" +
          TIMEZONES[i].name + "</option>";
   }
-  b += "<option value=\"\"" + String(known ? "" : " selected") + ">Eigene (unten eintragen)</option></select>";
-  b += "<label for=c>Eigene Zeitzone (POSIX-Format, optional)</label><input id=c name=custom maxlength=" +
+  b += "<option value=\"\"" + String(known ? "" : " selected") + ">Custom (enter below)</option></select>";
+  b += "<label for=c>Custom time zone (POSIX format, optional)</label><input id=c name=custom maxlength=" +
        String(TZ_MAX) + " placeholder=\"CET-1CEST,M3.5.0,M10.5.0/3\" value=\"" +
        (known ? String() : htmlEscape(_s.tz)) + "\">";
-  b += "<p><small>Ein Eintrag hier hat Vorrang vor der Liste. Aktuell: <code>" + htmlEscape(_s.tz) +
-       "</code></small></p></div><button type=submit>Speichern</button></form>";
+  b += "<p><small>An entry here takes precedence over the list. Current: <code>" + htmlEscape(_s.tz) +
+       "</code></small></p></div><button type=submit>Save</button></form>";
   _server.send(200, "text/html; charset=utf-8", page(b));
 }
 
@@ -666,15 +670,15 @@ void NetManager::handleTimeSave() {
   if (tz.isEmpty()) tz = _server.arg("tz");
   if (!validTz(tz)) {
     _server.send(400, "text/html; charset=utf-8",
-                 page("<h1>Fehler</h1><p>Ungültige Zeitzone.</p><p><a href=/zeit>Zurück</a></p>"));
+                 page("<h1>Error</h1><p>Invalid time zone.</p><p><a href=/time>Back</a></p>"));
     return;
   }
   _s.tz = tz;
   settings::saveTimezone(tz);
   setenv("TZ", tz.c_str(), 1);   // sofort wirksam, NTP läuft unverändert weiter
   tzset();
-  Serial.printf("[Zeit] Zeitzone: %s\n", tz.c_str());
-  _server.sendHeader("Location", "/zeit", true);
+  Serial.printf("[Time] Time zone: %s\n", tz.c_str());
+  _server.sendHeader("Location", "/time", true);
   _server.send(303, "text/plain", "");
 }
 
@@ -687,25 +691,25 @@ void NetManager::handleUpdateForm() {
   if (captiveRedirect()) return;
   const esp_partition_t *run = esp_ota_get_running_partition();
   String b;
-  b += "<h1>Firmware-Update</h1><div class=box><dl class=kv>"
-       "<dt>Gerät</dt><dd><b>" + htmlEscape(board::NAME) + "</b></dd>"
-       "<dt>Installiert</dt><dd>v" FW_VERSION "</dd>"
-       "<dt>Bereich</dt><dd>" + String(run ? run->label : "?") + "</dd></dl></div>";
-  b += "<div class=box><label for=f>Neue Firmware für dieses Gerät: <b>Smart-Klokje-v…-" BOARD_FW_TAG "-app.bin</b> "
-       "(nicht die -full.bin)</label>"
-       "<input id=f type=file accept=.bin><button id=go type=button onclick=up()>Hochladen &amp; installieren</button>"
+  b += "<h1>Firmware update</h1><div class=box><dl class=kv>"
+       "<dt>Device</dt><dd><b>" + htmlEscape(board::NAME) + "</b></dd>"
+       "<dt>Installed</dt><dd>v" FW_VERSION "</dd>"
+       "<dt>Partition</dt><dd>" + String(run ? run->label : "?") + "</dd></dl></div>";
+  b += "<div class=box><label for=f>New firmware for this device: <b>Smart-Klokje-v…-" BOARD_FW_TAG "-app.bin</b> "
+       "(not the -full.bin)</label>"
+       "<input id=f type=file accept=.bin><button id=go type=button onclick=up()>Upload &amp; install</button>"
        "<p id=st></p></div>";
-  b += "<p><small>Die Uhr startet danach neu. WLAN, Farben, Buttons und Zeitzone bleiben erhalten. "
-       "Schlägt das Update fehl, läuft die bisherige Firmware weiter.</small></p>";
+  b += "<p><small>The clock restarts afterwards. Wi-Fi, colors, buttons and time zone are kept. "
+       "If the update fails, the current firmware keeps running.</small></p>";
   b += "<script>function up(){var f=document.getElementById('f').files[0],st=document.getElementById('st');"
-       "if(!f){st.textContent='Bitte zuerst eine Datei wählen.';return}"
-       "if(/full/i.test(f.name)&&!confirm('Das sieht nach der -full.bin aus. Trotzdem senden?'))return;"
-       "if(f.name.indexOf('" BOARD_FW_TAG "-')<0&&!confirm('Der Dateiname enthält nicht " BOARD_FW_TAG ". Trotzdem senden?'))return;"
+       "if(!f){st.textContent='Please choose a file first.';return}"
+       "if(/full/i.test(f.name)&&!confirm('This looks like the -full.bin. Send anyway?'))return;"
+       "if(f.name.indexOf('" BOARD_FW_TAG "-')<0&&!confirm('The file name does not contain " BOARD_FW_TAG ". Send anyway?'))return;"
        "document.getElementById('go').disabled=true;var fd=new FormData();fd.append('fw',f,f.name);"
        "var x=new XMLHttpRequest();x.open('POST','/update?size='+f.size);"
-       "x.upload.onprogress=function(e){if(e.lengthComputable)st.textContent='Übertrage … '+Math.round(e.loaded*100/e.total)+' %'};"
+       "x.upload.onprogress=function(e){if(e.lengthComputable)st.textContent='Uploading … '+Math.round(e.loaded*100/e.total)+' %'};"
        "x.onload=function(){st.innerHTML=x.responseText;if(x.status==200)setTimeout(function(){location.href='/'},15000)};"
-       "x.onerror=function(){st.textContent='Verbindung abgebrochen.';document.getElementById('go').disabled=false};"
+       "x.onerror=function(){st.textContent='Connection lost.';document.getElementById('go').disabled=false};"
        "x.send(fd)}</script>";
   _server.send(200, "text/html; charset=utf-8", page(b));
 }
@@ -755,7 +759,7 @@ void NetManager::handleUpdateUpload() {
       _otaTotal = _server.hasArg("size") ? _server.arg("size").toInt() : 0;
       if (_otaTotal) _otaPercent = 0;
       if (_otaCb) _otaCb();
-      Serial.printf("[OTA] Start: %s (%u Bytes)\n", up.filename.c_str(), (unsigned)_otaTotal);
+      Serial.printf("[OTA] Start: %s (%u bytes)\n", up.filename.c_str(), (unsigned)_otaTotal);
       if (!Update.begin(UPDATE_SIZE_UNKNOWN, U_FLASH)) _otaError = Update.errorString();
       break;
 
@@ -766,13 +770,13 @@ void NetManager::handleUpdateUpload() {
       // Block ist totalSize also noch 0.
       if (up.totalSize == 0) {
         if (up.currentSize < 36) {
-          _otaError = "Datei zu klein.";
+          _otaError = "File too small.";
           Update.abort();
           break;
         }
         const uint8_t *d = up.buf;
         if (d[0] != 0xE9 || d[32] != 0x32 || d[33] != 0x54 || d[34] != 0xCD || d[35] != 0xAB) {
-          _otaError = "Keine App-Firmware. Bitte die Datei ...-app.bin verwenden, nicht die -full.bin.";
+          _otaError = "Not an app firmware. Please use the ...-app.bin file, not the -full.bin.";
           Update.abort();
           break;
         }
@@ -780,8 +784,8 @@ void NetManager::handleUpdateUpload() {
         // sonst wurde die Datei für ein anderes Board gebaut.
         uint16_t chip = d[12] | (d[13] << 8);
         if (chip != CONFIG_IDF_FIRMWARE_CHIP_ID) {
-          _otaError = String("Diese Datei ist für ein anderes Gerät. Bitte die Datei mit ") + board::FW_TAG +
-                      " im Namen verwenden.";
+          _otaError = String("This file is for a different device. Please use the file with ") + board::FW_TAG +
+                      " in its name.";
           Update.abort();
           break;
         }
@@ -802,20 +806,20 @@ void NetManager::handleUpdateUpload() {
       // Datei trägt die Kennung eines anderen Geräts (z. B. ESP32-S3-1.85C-Datei auf dem 4848S040C)?
       // Dateien vor v2.17 haben keine Kennung, dort bleibt es bei der Prüfung der Chip-Kennung.
       if (_otaError.isEmpty() && !_otaTag.isEmpty() && _otaTag != board::FW_TAG) {
-        _otaError = "Diese Datei ist für " + _otaTag + ". Bitte die Datei mit " + board::FW_TAG +
-                    " im Namen verwenden.";
+        _otaError = "This file is for " + _otaTag + ". Please use the file with " + board::FW_TAG +
+                    " in its name.";
         Update.abort();
       }
       if (_otaError.isEmpty() && !Update.end(true)) _otaError = Update.errorString();
-      Serial.printf("[OTA] Ende: %u Bytes, Kennung %s, %s\n", (unsigned)up.totalSize,
-                    _otaTag.isEmpty() ? "keine" : _otaTag.c_str(),
+      Serial.printf("[OTA] End: %u bytes, tag %s, %s\n", (unsigned)up.totalSize,
+                    _otaTag.isEmpty() ? "none" : _otaTag.c_str(),
                     _otaError.isEmpty() ? "OK" : _otaError.c_str());
       if (_otaError.length()) _otaActive = false;
       break;
 
     case UPLOAD_FILE_ABORTED:
       Update.abort();
-      _otaError = "Übertragung abgebrochen.";
+      _otaError = "Upload aborted.";
       _otaActive = false;
       break;
   }
@@ -825,12 +829,12 @@ void NetManager::handleUpdateDone() {
   if (_otaError.length() || !Update.isFinished()) {
     _otaActive = false;
     _server.send(500, "text/html; charset=utf-8",
-                 "<b>Update fehlgeschlagen:</b> " + htmlEscape(_otaError.length() ? _otaError : String("unvollständig")) +
-                 "<br>Die bisherige Firmware läuft weiter.");
+                 "<b>Update failed:</b> " + htmlEscape(_otaError.length() ? _otaError : String("incomplete")) +
+                 "<br>The current firmware keeps running.");
     return;
   }
   _server.send(200, "text/html; charset=utf-8",
-               "<b>Update erfolgreich.</b> Die Uhr startet neu, diese Seite lädt in 15 s neu.");
+               "<b>Update successful.</b> The clock restarts, this page reloads in 15 s.");
   _otaPercent = 100;
   _restartPending = true;
   _restartAt = millis() + 1500;
@@ -860,20 +864,20 @@ void NetManager::handleTouchForm() {
   if (captiveRedirect()) return;
   const TouchCfg &t = _s.touch;
   String b;
-  b += "<h1>Touch &amp; Wischen</h1><form method=post action=/touch><div class=box>";
-  b += rangeField("sw", "Wischen ab", t.swipeMin, 15, 120, "Pixel",
-                  "Waagerechte Strecke, ab der eine Bewegung als Wischen zählt. Kleiner = Wischen klappt "
-                  "leichter, aber Tippen wird eher als Wischen erkannt.");
-  b += rangeField("tp", "Tippen bis", t.tapMax, 5, 60, "Pixel",
-                  "So weit darf der Finger beim Tippen wandern. Größer = Tippen klappt leichter. "
-                  "Bewegungen dazwischen werden ignoriert (weder Tippen noch Wischen).");
-  b += rangeField("rl", "Loslassen nach", t.releaseMs, 20, 250, "ms",
-                  "So lange muss der Finger weg sein, bevor die Uhr ‚losgelassen‘ erkennt. Überbrückt kurze "
-                  "Aussetzer des Touch-Chips, die ein Wischen sonst in zwei Tipper zerlegen.");
-  b += "</div><button type=submit>Speichern</button>";
-  b += "<button class=sec type=submit name=reset value=1>Standardwerte</button></form>";
-  b += "<div class=box><h2>Letzte Gesten</h2><small>Auf der Uhr wischen oder tippen, die Liste aktualisiert "
-       "sich selbst. dx/dy = Bewegung in Pixeln.</small><pre id=lg>…</pre></div>";
+  b += "<h1>Touch &amp; swipe</h1><form method=post action=/touch><div class=box>";
+  b += rangeField("sw", "Swipe from", t.swipeMin, 15, 120, "pixels",
+                  "Horizontal distance from which a movement counts as a swipe. Smaller = swiping is "
+                  "easier, but taps are more likely to be taken as swipes.");
+  b += rangeField("tp", "Tap up to", t.tapMax, 5, 60, "pixels",
+                  "How far the finger may move during a tap. Larger = tapping is easier. "
+                  "Movements in between are ignored (neither tap nor swipe).");
+  b += rangeField("rl", "Release after", t.releaseMs, 20, 250, "ms",
+                  "How long the finger must be lifted before the clock detects ‘released’. Bridges short "
+                  "dropouts of the touch chip that would otherwise split a swipe into two taps.");
+  b += "</div><button type=submit>Save</button>";
+  b += "<button class=sec type=submit name=reset value=1>Defaults</button></form>";
+  b += "<div class=box><h2>Recent gestures</h2><small>Swipe or tap on the clock, the list updates "
+       "itself. dx/dy = movement in pixels.</small><pre id=lg>…</pre></div>";
   b += "<script>function l(){fetch('/touchlog').then(r=>r.text()).then(t=>document.getElementById('lg')"
        ".textContent=t).catch(()=>{})}l();setInterval(l,1000)</script>";
   _server.send(200, "text/html; charset=utf-8", page(b));

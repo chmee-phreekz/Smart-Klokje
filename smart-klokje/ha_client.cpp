@@ -179,14 +179,14 @@ static int request(const String &base, const String &token, bool post, const Str
 static String errorText(int code) {
   if (code >= 200 && code < 300) return "OK";
   switch (code) {
-    case -120: return "kein Wert";      // Fader, aber Entity liefert keinen Zahlenwert
-    case -110: return "HA fehlt";        // URL/Token nicht eingerichtet
-    case -101: return "kein WLAN";
+    case -120: return "no value";      // Fader, aber Entity liefert keinen Zahlenwert
+    case -110: return "no HA";        // URL/Token nicht eingerichtet
+    case -101: return "no Wi-Fi";
     case -102: return "URL?";
-    case 400:  return "Daten?";
+    case 400:  return "data?";
     case 401:  return "Token?";
-    case 404:  return "unbekannt";
-    default:   return code > 0 ? "HTTP " + String(code) : String("keine Verb.");
+    case 404:  return "unknown";
+    default:   return code > 0 ? "HTTP " + String(code) : String("no conn.");
   }
 }
 
@@ -203,14 +203,10 @@ static bool isOff(const String &st) {
   return false;
 }
 
-static String germanState(const String &st) {
+static String stateText(const String &st) {
   static const char *MAP[][2] = {
-    {"on", "an"}, {"off", "aus"}, {"open", "offen"}, {"closed", "zu"}, {"opening", "oeffnet"},
-    {"closing", "schliesst"}, {"locked", "zu"}, {"unlocked", "offen"}, {"playing", "spielt"},
-    {"paused", "Pause"}, {"idle", "bereit"}, {"standby", "Standby"}, {"home", "daheim"},
-    {"not_home", "weg"}, {"unavailable", "n/v"}, {"unknown", "?"}, {"heat", "Heizen"},
-    {"cool", "Kuehlen"}, {"auto", "Auto"}, {"cleaning", "saugt"}, {"docked", "Station"},
-    {"returning", "kehrt zur."}, {"above_horizon", "Tag"}, {"below_horizon", "Nacht"},
+    {"not_home", "away"}, {"unavailable", "n/a"}, {"unknown", "?"}, {"heat", "heating"},
+    {"cool", "cooling"}, {"returning", "returning"}, {"above_horizon", "day"}, {"below_horizon", "night"},
   };
   for (auto &m : MAP) if (st == m[0]) return m[1];
   return st;
@@ -322,17 +318,17 @@ static void parseState(const ButtonCfg &b, const String &js, View &v, String &ra
       v.on = v.value > v.min;
       v.unit = unit.length() ? " " + unit : String();
       v.text = ascii(fmtNum(v.value, step) + v.unit);
-      if (d == "light" && !v.on) v.text = "aus";
+      if (d == "light" && !v.on) v.text = "off";
       return;
     }
   }
 
   float num;
-  if (v.unavailable)                           v.text = germanState(st);
+  if (v.unavailable)                           v.text = stateText(st);
   else if (isTimestamp(st))                    v.text = "";        // script/scene/button: Zeitpunkt
   else if (getNum(s, member(s, root, "state"), num))
     v.text = ascii(fmtNum(num, fabsf(num) >= 100 ? 1 : 0.1f) + (unit.length() ? " " + unit : ""));
-  else                                         v.text = ascii(germanState(st));
+  else                                         v.text = ascii(stateText(st));
   if (getNum(s, member(s, root, "state"), num)) v.on = true;   // Messwerte immer kräftig zeigen
 }
 
@@ -416,7 +412,7 @@ static void fetchState(int idx) {
   } else {
     v.known = true;
     v.unavailable = true;
-    v.text = code == 404 ? "unbekannt" : errorText(code);
+    v.text = code == 404 ? "unknown" : errorText(code);
   }
   lastState[idx] = raw;
   Lock l;
@@ -443,7 +439,7 @@ static void execute(const Cmd &c) {
       views[c.idx].value = value;
       views[c.idx].on = value > v.min;
       views[c.idx].text = ascii(fmtNum(value, step) + v.unit);
-      if (domainOf(b.entity) == "light" && value <= 0) views[c.idx].text = "aus";
+      if (domainOf(b.entity) == "light" && value <= 0) views[c.idx].text = "off";
     }
     holdUntil[c.idx] = millis() + FADER_HOLD_MS;
     due[c.idx] = holdUntil[c.idx];
@@ -557,33 +553,33 @@ bool takeResult(int &idx, bool &ok, String &text) {
 String testConnection(const String &url, const String &token) {
   String u = url;
   while (u.endsWith("/")) u.remove(u.length() - 1);
-  if (u.isEmpty() || token.isEmpty()) return "URL und Token eintragen und speichern.";
+  if (u.isEmpty() || token.isEmpty()) return "Enter and save URL and token.";
   String js;
   int code = request(u, token, false, "/api/", "", &js);
   if (code == 200 || code == 201) {
     String msg;
     getStr(js.c_str(), member(js.c_str(), skipWs(js.c_str(), 0), "message"), msg);
-    return "Verbunden: " + (msg.length() ? msg : String("OK"));
+    return "Connected: " + (msg.length() ? msg : String("OK"));
   }
-  if (code == 401) return "HTTP 401: Token ungültig oder abgelaufen.";
-  if (code == 404) return "HTTP 404: Unter dieser Adresse läuft keine Home-Assistant-API.";
+  if (code == 401) return "HTTP 401: token invalid or expired.";
+  if (code == 404) return "HTTP 404: no Home Assistant API at this address.";
   if (code > 0)    return "HTTP " + String(code);
-  return "Keine Verbindung (" + String(code) + "). Adresse und Port prüfen, z. B. http://192.168.1.10:8123";
+  return "No connection (" + String(code) + "). Check address and port, e.g. http://192.168.1.10:8123";
 }
 
 String describe(const Settings &s, int idx) {
   const ButtonCfg &b = s.buttons[idx];
-  if (b.kind == KIND_URL) return "Kein Home-Assistant-Button.";
+  if (b.kind == KIND_URL) return "Not a Home Assistant button.";
   if (b.kind == KIND_HA_BUTTON && b.haMode == HA_TRIGGER)
-    return b.haCall.length() ? "Trigger: Tippen sendet POST /api/webhook/" + b.haCall +
-                                   " und wartet nicht auf eine Antwort. Es wird kein Zustand abgefragt."
-                             : String("Trigger: keine Webhook-ID eingetragen.");
-  if (b.entity.isEmpty()) return "Keine entity_id eingetragen.";
+    return b.haCall.length() ? "Trigger: tap sends POST /api/webhook/" + b.haCall +
+                                   " and does not wait for a response. No state is queried."
+                             : String("Trigger: no webhook ID set.");
+  if (b.entity.isEmpty()) return "No entity_id set.";
   String url = s.haUrl;
   while (url.endsWith("/")) url.remove(url.length() - 1);
   String js;
   int code = request(url, s.haToken, false, "/api/states/" + b.entity, "", &js);
-  if (code == 404) return "Entity " + b.entity + " gibt es in Home Assistant nicht.";
+  if (code == 404) return "Entity " + b.entity + " does not exist in Home Assistant.";
   if (code != 200) return errorText(code) + " (" + String(code) + ")";
   const char *p = js.c_str();
   int root = skipWs(p, 0);
@@ -596,20 +592,20 @@ String describe(const Settings &s, int idx) {
   float step = v.step;
   String r = (name.length() ? name : b.entity) + ": " + st;
   if (b.kind == KIND_HA_FADER) {
-    if (v.hasValue) r += " · Fader " + fmtNum(v.value, step) + " (" + fmtNum(v.min, step) + " bis " +
+    if (v.hasValue) r += " · Fader " + fmtNum(v.value, step) + " (" + fmtNum(v.min, step) + " to " +
                          fmtNum(v.max, step) + ")";
-    else            r += " · kein Wert für einen Fader gefunden";
+    else            r += " · no value found for a fader";
   } else {
     String path, body;
-    if (pressCall(b, st, path, body)) r += " · Tippen sendet " + path.substring(5);
-    else                              r += " · Tippen fragt nur den Zustand ab";
+    if (pressCall(b, st, path, body)) r += " · tap sends " + path.substring(5);
+    else                              r += " · tap only queries the state";
   }
   return r;
 }
 
 String fire(const Settings &s, int idx) {
   const ButtonCfg &b = s.buttons[idx];
-  if (b.kind != KIND_HA_BUTTON) return "Nur für Home-Assistant-Tasten.";
+  if (b.kind != KIND_HA_BUTTON) return "Only for Home Assistant buttons.";
   String url = s.haUrl;
   while (url.endsWith("/")) url.remove(url.length() - 1);
   String st;
@@ -619,7 +615,7 @@ String fire(const Settings &s, int idx) {
       getStr(js.c_str(), member(js.c_str(), skipWs(js.c_str(), 0), "state"), st);
   }
   String path, body;
-  if (!pressCall(b, st, path, body)) return "Nichts zu senden (reine Anzeige).";
+  if (!pressCall(b, st, path, body)) return "Nothing to send (display only).";
   int code = request(url, s.haToken, true, path, body, nullptr);
   due[idx] = 0;
   return errorText(code) + " · " + path.substring(5) + " " + body;

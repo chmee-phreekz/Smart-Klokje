@@ -1,334 +1,337 @@
-# Smart-Klokje v2.25
+# Smart-Klokje v2.26
 
-**Aktuelle Version: v2.25** · Baustufe 2: 8 Designs in 3 Stilen, Swipe-Buttons mit Home-Assistant-Anbindung, OTA-Update · jetzt für mehrere Geräte
+**Current version: v2.26** · Stage 2: 8 designs in 3 styles, swipe buttons with Home Assistant integration, OTA update · now for several devices
 
-Firmware „Smart-Klokje“ (früher RundUhr) für runde (und ab v2.17 auch quadratische) ESP32-Touchdisplays. Eine gemeinsame Codebasis, je Gerät ein eigenes Build; **alle Geräte tragen dieselbe Versionsnummer**.
+"Smart-Klokje" firmware (formerly RundUhr) for round (and since v2.17 also square) ESP32 touch displays. One shared code base, one build per device; **all devices carry the same version number**.
 
-| Gerät | Chip | Display | PlatformIO-Environment | Firmware-Dateien |
+| Device | Chip | Display | PlatformIO environment | Firmware files |
 |---|---|---|---|---|
-| [ESP32-2424S012C-I](#gerät-1-esp32-2424s012c-i-128-240240) | ESP32-C3 | 1,28" rund, 240×240, GC9A01 | `esp32-2424s012` | `Smart-Klokje-v2.25-ESP32-2424S012-…` |
-| [Waveshare ESP32-S3-Touch-LCD-1.85C](#gerät-2-waveshare-esp32-s3-touch-lcd-185c-185-360360) | ESP32-S3 | 1,85" rund, 360×360, ST77916 | `ws-s3-touch-lcd-185c` | `Smart-Klokje-v2.25-ESP32-S3-Touch-LCD-1.85C-…` |
-| [Sunton/Guition ESP32-4848S040C](#gerät-3-sunton--guition-esp32-4848s040c-40-480480) | ESP32-S3 | 4,0" quadratisch, 480×480, ST7701S | `esp32-4848s040c` | `Smart-Klokje-v2.25-ESP32-4848S040C-…` |
+| [ESP32-2424S012C-I](#device-1-esp32-2424s012c-i-128-240240) | ESP32-C3 | 1.28" round, 240×240, GC9A01 | `esp32-2424s012` | `Smart-Klokje-v2.26-ESP32-2424S012-…` |
+| [Waveshare ESP32-S3-Touch-LCD-1.85C](#device-2-waveshare-esp32-s3-touch-lcd-185c-185-360360) | ESP32-S3 | 1.85" round, 360×360, ST77916 | `ws-s3-touch-lcd-185c` | `Smart-Klokje-v2.26-ESP32-S3-Touch-LCD-1.85C-…` |
+| [Sunton/Guition ESP32-4848S040C](#device-3-sunton--guition-esp32-4848s040c-40-480480) | ESP32-S3 | 4.0" square, 480×480, ST7701S | `esp32-4848s040c` | `Smart-Klokje-v2.26-ESP32-4848S040C-…` |
 
-![Vorschau (PC-Simulation der Zeichenroutinen)](docs/vorschau-v2.png)
+![Preview (PC simulation of the drawing routines)](docs/vorschau-v2.png)
 
-## Eckdaten
+## Key facts
 
 | | |
 |---|---|
-| Projekt | Smart-Klokje: WLAN-Uhr mit rundem Touchdisplay, 8 Zifferblättern und 8 frei belegbaren Buttons (URL oder Home Assistant, auch als Fader) |
-| Stand | Baustufe 2, Firmware v2.25 (siehe `smart-klokje/version.h`), gleiche Version für alle Geräte |
-| Geräte | ESP32-2424S012C-I (1,28", 240×240), Waveshare ESP32-S3-Touch-LCD-1.85C (1,85", 360×360) und Sunton/Guition ESP32-4848S040C (4,0", 480×480) |
-| Firmware | Arduino-Framework, gebaut mit PlatformIO (`espressif32@6.9.0` = Arduino-ESP32 2.0.17) |
-| Speicherbedarf | ESP32-2424S012: ca. 1,22 MB Flash (App-Image 1.275.712 von 1.310.720 Byte, ca. 34 KB frei), ca. 50 KB RAM statisch + 115 KB Bildpuffer · ESP32-S3-1.85C: ca. 1,19 MB Flash (18 %), Bildpuffer 253 KB im PSRAM · ESP32-4848S040C: ca. 1,20 MB Flash (18 %), Bildpuffer und Bildspeicher des Panels je 450 KB im PSRAM |
-| Bedienung | Touch (Tippen, Halten, Wischen) und Webseite im Heimnetz |
+| Project | Smart-Klokje: Wi-Fi clock with a round touch display, 8 clock faces and 8 freely assignable buttons (URL or Home Assistant, also as faders) |
+| Status | Stage 2, firmware v2.26 (see `smart-klokje/version.h`), same version for all devices |
+| Devices | ESP32-2424S012C-I (1.28", 240×240), Waveshare ESP32-S3-Touch-LCD-1.85C (1.85", 360×360) and Sunton/Guition ESP32-4848S040C (4.0", 480×480) |
+| Firmware | Arduino framework, built with PlatformIO (`espressif32@6.9.0` = Arduino-ESP32 2.0.17) |
+| Memory | ESP32-2424S012: approx. 1.22 MB flash (app image 1,275,136 of 1,310,720 bytes, approx. 35 KB free), approx. 50 KB static RAM + 115 KB frame buffer · ESP32-S3-1.85C: approx. 1.19 MB flash (18 %), 253 KB frame buffer in PSRAM · ESP32-4848S040C: approx. 1.20 MB flash (18 %), frame buffer and panel frame memory 450 KB each in PSRAM |
+| Operation | Touch (tap, hold, swipe) and web pages on the home network |
+| Language | Since v2.26 all texts on the display, on the web pages and in this README are in English |
 
-Alle Zifferblätter, Button-Seiten und Meldungen sind für 240×240 entworfen und werden auf größeren Displays maßstäblich umgerechnet (bei 360×360 Faktor 1,5, bei 480×480 Faktor 2,0, mit größeren Schriften statt hochgezogener Pixel). So sieht es auf dem 1,85"-Display aus:
+All clock faces, button pages and messages are designed for 240×240 and scaled up on larger displays (factor 1.5 at 360×360, factor 2.0 at 480×480, with larger fonts instead of enlarged pixels). This is how it looks on the 1.85" display:
 
-![Vorschau 360x360 (PC-Simulation der Zeichenroutinen)](bilder/vorschau-360x360.png)
+![Preview 360x360 (PC simulation of the drawing routines)](bilder/vorschau-360x360.png)
 
-Eckige Displays (ab v2.19, derzeit das ESP32-4848S040C) bekommen eigene, rechteckige Layouts, die die ganze Fläche nutzen (in `board.h` steht dafür `BOARD_RECT 1`):
+Square displays (since v2.19, currently the ESP32-4848S040C) get their own rectangular layouts that use the whole area (`board.h` sets `BOARD_RECT 1` for this):
 
-- **Zifferblätter:** Rand, Lünette und Sekunden-Fortschritt sind ein Rechteck mit abgerundeten Ecken. Bei den analogen Designs liegen Striche, Ziffern und Indizes im gleichen Abstand zum Rand wie beim runden Zifferblatt und laufen so in die Ecken hinaus; die Zeiger zeigen weiter von der Mitte aus.
-- **Linke Button-Seite (Buttons 1–4):** vier Dreiecke von der Mitte zu den Kanten, gegenüber den Vierteln um 45° gedreht: oben 10:30–1:30 Uhr (Button 1), rechts 1:30–4:30 (Button 2), unten 4:30–7:30 (Button 3), links 7:30–10:30 (Button 4).
-- **Rechte Button-Seite (Buttons 5–8):** vier Viertel bis in die Ecken (12–3, 3–6, 6–9, 9–12 Uhr).
-- **Fader** werden auf beiden Seiten im Uhrzeigersinn über das Tortenstück gezogen und füllen es im Uhrzeigersinn.
+- **Clock faces:** edge, bezel and seconds progress are a rectangle with rounded corners. In the analog designs, ticks, numerals and markers keep the same distance from the edge as on the round face and therefore run out into the corners; the hands still point outwards from the center.
+- **Left button page (buttons 1–4):** four triangles from the center to the edges, rotated by 45° relative to the quarters: top 10:30–1:30 (button 1), right 1:30–4:30 (button 2), bottom 4:30–7:30 (button 3), left 7:30–10:30 (button 4).
+- **Right button page (buttons 5–8):** four quarters reaching into the corners (12–3, 3–6, 6–9, 9–12 o'clock).
+- **Faders** are dragged clockwise across the wedge on both pages and fill it clockwise.
 
-Runde Displays bleiben unverändert. So sieht es auf dem 4"-Display aus (oben die 6 Zifferblätter, unten rechts die beiden Button-Seiten mit Beispielen, „Rollo“ und „Heizung“ als Fader):
+Round displays are unchanged. This is how it looks on the 4" display (top: the 6 clock faces, bottom right: both button pages with examples, "Rollo" and "Heizung" as faders):
 
-![Vorschau 480x480 (PC-Simulation der Zeichenroutinen)](bilder/vorschau-480x480.png)
+![Preview 480x480 (PC simulation of the drawing routines)](bilder/vorschau-480x480.png)
 
-## Gerät 1: ESP32-2424S012C-I (1,28", 240×240)
+The preview images were rendered before v2.26 and still show German texts.
 
-Im Handel als „1,28 Zoll ESP32 IPS Rundes Display ESP32-2424S012C-I“. Environment `esp32-2424s012`, Code in `smart-klokje/board_2424s012.*`.
+## Device 1: ESP32-2424S012C-I (1.28", 240×240)
+
+Sold as "1.28 inch ESP32 IPS round display ESP32-2424S012C-I". Environment `esp32-2424s012`, code in `smart-klokje/board_2424s012.*`.
 
 ### Board
-| Merkmal | Wert |
+| Feature | Value |
 |---|---|
-| Modul | ESP32-C3-MINI-1U |
-| Prozessor | ESP32-C3, 32-Bit RISC-V, 1 Kern, bis 160 MHz |
+| Module | ESP32-C3-MINI-1U |
+| Processor | ESP32-C3, 32-bit RISC-V, 1 core, up to 160 MHz |
 | RAM | 400 KB SRAM |
 | Flash | 4 MB |
-| Funk | WLAN 802.11 b/g/n (2,4 GHz), Bluetooth LE 5.0 |
-| USB | USB-C, direkt am ESP32-C3 (USB-Serial/JTAG, kein separater USB-Seriell-Chip) |
-| Versorgung | 5 V über USB-C oder LiPo-Akku (3,7 V) über 1,25-mm-Stecker (2-polig) |
-| Bedienelemente | Taster Reset und Boot, Ein/Aus-Schalter |
-| Erweiterung | 1,0-mm-Stecker (4-polig) mit 3,3 V, GND, TX, RX |
+| Radio | Wi-Fi 802.11 b/g/n (2.4 GHz), Bluetooth LE 5.0 |
+| USB | USB-C, directly on the ESP32-C3 (USB Serial/JTAG, no separate USB-serial chip) |
+| Power | 5 V via USB-C or LiPo battery (3.7 V) via 1.25 mm connector (2-pin) |
+| Controls | Reset and Boot buttons, on/off switch |
+| Expansion | 1.0 mm connector (4-pin) with 3.3 V, GND, TX, RX |
 
 ### Display
-| Merkmal | Wert |
+| Feature | Value |
 |---|---|
-| Typ | 1,28" IPS-TFT, rund |
-| Auflösung | 240 × 240 Pixel |
-| Farben | 65 K (RGB565, 16 Bit) |
-| Controller | GC9A01, SPI (3-Draht, bis 80 MHz) |
-| Hintergrundbeleuchtung | per PWM dimmbar |
+| Type | 1.28" IPS TFT, round |
+| Resolution | 240 × 240 pixels |
+| Colors | 65 K (RGB565, 16 bit) |
+| Controller | GC9A01, SPI (3-wire, up to 80 MHz) |
+| Backlight | dimmable via PWM |
 
 ### Touch
-| Merkmal | Wert |
+| Feature | Value |
 |---|---|
-| Typ | kapazitiv, 1 Finger |
-| Controller | CST816S, I²C-Adresse `0x15` |
+| Type | capacitive, single finger |
+| Controller | CST816S, I²C address `0x15` |
 
-### Pinbelegung
-| Funktion | GPIO |
+### Pinout
+| Function | GPIO |
 |---|---|
 | LCD SCLK | 6 |
 | LCD MOSI | 7 |
 | LCD DC | 2 |
 | LCD CS | 10 |
 | LCD Backlight | 3 |
-| LCD Reset | – (nicht angeschlossen) |
+| LCD Reset | – (not connected) |
 | Touch SDA | 4 |
 | Touch SCL | 5 |
 | Touch INT | 0 |
 | Touch RST | 1 |
 
-Die Pins stehen in `smart-klokje/board_2424s012.h`.
+The pins are defined in `smart-klokje/board_2424s012.h`.
 
-## Gerät 2: Waveshare ESP32-S3-Touch-LCD-1.85C (1,85", 360×360)
+## Device 2: Waveshare ESP32-S3-Touch-LCD-1.85C (1.85", 360×360)
 
-Rundes Gehäuse mit Display, Akkuanschluss, Lautsprecher und Mikrofon. Environment `ws-s3-touch-lcd-185c`, Code in `smart-klokje/board_ws_s3_185c.cpp`. Doku des Herstellers: <https://docs.waveshare.com/ESP32-S3-Touch-LCD-1.85C>.
+Round housing with display, battery connector, speaker and microphone. Environment `ws-s3-touch-lcd-185c`, code in `smart-klokje/board_ws_s3_185c.cpp`. Manufacturer documentation: <https://docs.waveshare.com/ESP32-S3-Touch-LCD-1.85C>.
 
 ### Board
-| Merkmal | Wert |
+| Feature | Value |
 |---|---|
-| Prozessor | ESP32-S3R8, 32-Bit Xtensa LX7, 2 Kerne, bis 240 MHz |
-| RAM | 512 KB SRAM + 8 MB PSRAM (Octal) |
+| Processor | ESP32-S3R8, 32-bit Xtensa LX7, 2 cores, up to 240 MHz |
+| RAM | 512 KB SRAM + 8 MB PSRAM (octal) |
 | Flash | 16 MB |
-| Funk | WLAN 802.11 b/g/n (2,4 GHz), Bluetooth LE 5.0 |
-| USB | USB-C, direkt am ESP32-S3 (USB-Serial/JTAG) |
-| Versorgung | 5 V über USB-C oder LiPo-Akku (3,7 V), Akkuspannung an GPIO 8 messbar |
-| Bedienelemente | Taster RST und BOOT |
-| Weitere Bausteine | IO-Expander TCA9554 (`0x20`), RTC PCF85063, 6-Achsen-IMU QMI8658, Micro-SD-Slot, Audio-Codec ES8311 mit Lautsprecher-Verstärker und Mikrofon |
-| Erweiterung | Stiftleiste mit GPIO 0–9, 12, 13, 19, 20, RX/TX, 3,3 V, 5 V, BAT; Stecker I²C (GPIO 11/10) und UART (GPIO 43/44) |
+| Radio | Wi-Fi 802.11 b/g/n (2.4 GHz), Bluetooth LE 5.0 |
+| USB | USB-C, directly on the ESP32-S3 (USB Serial/JTAG) |
+| Power | 5 V via USB-C or LiPo battery (3.7 V), battery voltage measurable on GPIO 8 |
+| Controls | RST and BOOT buttons |
+| Other components | IO expander TCA9554 (`0x20`), RTC PCF85063, 6-axis IMU QMI8658, micro SD slot, audio codec ES8311 with speaker amplifier and microphone |
+| Expansion | Pin header with GPIO 0–9, 12, 13, 19, 20, RX/TX, 3.3 V, 5 V, BAT; I²C (GPIO 11/10) and UART (GPIO 43/44) connectors |
 
-Von der Firmware genutzt werden Display, Touch, Hintergrundbeleuchtung und IO-Expander. RTC, IMU, SD-Karte und Audio sind vorhanden, aber (noch) nicht eingebunden.
+The firmware uses display, touch, backlight and IO expander. RTC, IMU, SD card and audio are present but not (yet) used.
 
 ### Display
-| Merkmal | Wert |
+| Feature | Value |
 |---|---|
-| Typ | 1,85" IPS-LCD, rund |
-| Auflösung | 360 × 360 Pixel |
-| Farben | 65 K genutzt (RGB565, 16 Bit), Panel kann 262 K |
-| Controller | ST77916, QSPI (4 Datenleitungen, 40 MHz) |
-| Hintergrundbeleuchtung | per PWM dimmbar (GPIO 5) |
-| Reset | über IO-Expander (EXIO2) |
+| Type | 1.85" IPS LCD, round |
+| Resolution | 360 × 360 pixels |
+| Colors | 65 K used (RGB565, 16 bit), panel supports 262 K |
+| Controller | ST77916, QSPI (4 data lines, 40 MHz) |
+| Backlight | dimmable via PWM (GPIO 5) |
+| Reset | via IO expander (EXIO2) |
 
-Waveshare liefert das Board mit zwei Panel-Varianten aus. Die Firmware liest beim Start die Kennung des Displays (Register `0x04`) und wählt wie Waveshares Demo die passende Init-Sequenz; die serielle Ausgabe zeigt sie an (`[Display] ST77916 Kennung …, Init A/B`).
+Waveshare ships the board with two panel variants. At startup the firmware reads the display ID (register `0x04`) and, like Waveshare's demo, picks the matching init sequence; the serial output shows it (`[Display] ST77916 ID …, Init A/B`).
 
-Beim Start erscheinen kurz drei Farbbalken (rot, grün, blau), direkt ins Display geschrieben. Bleibt das Display dunkel, zeigt die Webseite (Statusseite bzw. Einrichtungsseite im Setup-Modus) unter „Hardware“, woran es liegt: Display-Kennung, Bildpuffer, PSRAM, IO-Expander und Touch.
+At startup three color bars (red, green, blue) appear briefly, written straight to the display. If the display stays dark, the web page (status page, or setup page in setup mode) shows the cause under "Hardware": display ID, frame buffer, PSRAM, IO expander and touch.
 
 ### Touch
-| Merkmal | Wert |
+| Feature | Value |
 |---|---|
-| Typ | kapazitiv, 1 Finger |
-| Controller | CST816T, I²C-Adresse `0x15` (gemeinsamer Bus mit Expander, RTC und Audio-Codec) |
-| Reset | über IO-Expander (EXIO1) |
+| Type | capacitive, single finger |
+| Controller | CST816T, I²C address `0x15` (shared bus with expander, RTC and audio codec) |
+| Reset | via IO expander (EXIO1) |
 
-### Pinbelegung
-| Funktion | GPIO |
+### Pinout
+| Function | GPIO |
 |---|---|
 | LCD QSPI CS | 21 |
 | LCD QSPI CLK | 40 |
 | LCD QSPI D0 / D1 / D2 / D3 | 46 / 45 / 42 / 41 |
-| LCD TE | 18 (nicht genutzt) |
+| LCD TE | 18 (not used) |
 | LCD Backlight | 5 |
 | LCD Reset | EXIO2 (TCA9554) |
 | I²C SDA / SCL | 11 / 10 |
 | Touch INT | 4 |
 | Touch RST | EXIO1 (TCA9554) |
-| SD-Karte CS | EXIO3 (TCA9554) |
+| SD card CS | EXIO3 (TCA9554) |
 
-Die Pins stehen in `smart-klokje/board_ws_s3_185c.cpp`, Quelle sind Waveshares Arduino-Demo und Schaltplan.
+The pins are defined in `smart-klokje/board_ws_s3_185c.cpp`; sources are Waveshare's Arduino demo and schematic.
 
-## Gerät 3: Sunton / Guition ESP32-4848S040C (4,0", 480×480)
+## Device 3: Sunton / Guition ESP32-4848S040C (4.0", 480×480)
 
-Quadratisches 4"-Touchdisplay im Format einer 86er-Unterputzdose, auch mit 1 oder 3 Relais erhältlich. Environment `esp32-4848s040c`, Code in `smart-klokje/board_4848s040c.*`. Beschreibung des Boards: <https://lcdultrapro.com/boards/sunton-esp32-4848s040-4-0>.
-
-**Noch nicht auf echter Hardware getestet** (gebaut und am PC simuliert). Rückmeldungen zu Display und Touch bitte mit der Zeile „Hardware“ von der Statusseite.
+Square 4" touch display in the format of a European 86 mm wall box, also available with 1 or 3 relays. Environment `esp32-4848s040c`, code in `smart-klokje/board_4848s040c.*`. Board description: <https://lcdultrapro.com/boards/sunton-esp32-4848s040-4-0>.
 
 ### Board
-| Merkmal | Wert |
+| Feature | Value |
 |---|---|
-| Modul | ESP32-S3-WROOM-1 (N16R8) |
-| Prozessor | ESP32-S3, 32-Bit Xtensa LX7, 2 Kerne, bis 240 MHz |
-| RAM | 512 KB SRAM + 8 MB PSRAM (Octal) |
+| Module | ESP32-S3-WROOM-1 (N16R8) |
+| Processor | ESP32-S3, 32-bit Xtensa LX7, 2 cores, up to 240 MHz |
+| RAM | 512 KB SRAM + 8 MB PSRAM (octal) |
 | Flash | 16 MB |
-| Funk | WLAN 802.11 b/g/n (2,4 GHz), Bluetooth LE 5.0 |
-| USB | USB-C über USB-Seriell-Wandler an UART0 (GPIO 43/44), daher ohne „USB CDC On Boot“ |
-| Abmessungen | 86 × 86 mm, ca. 25 mm tief |
-| Erweiterung | Stiftleiste H1 (GPIO 40, 2, 1, 44, 43), UART-Stecker P1 (GPIO 43/44), Micro-SD-Slot |
-| Varianten | ohne Relais oder mit 1 bzw. 3 Relais (GPIO 40 / 2 / 1) |
+| Radio | Wi-Fi 802.11 b/g/n (2.4 GHz), Bluetooth LE 5.0 |
+| USB | USB-C via USB-serial converter on UART0 (GPIO 43/44), therefore without "USB CDC On Boot" |
+| Dimensions | 86 × 86 mm, approx. 25 mm deep |
+| Expansion | Pin header H1 (GPIO 40, 2, 1, 44, 43), UART connector P1 (GPIO 43/44), micro SD slot |
+| Variants | without relay or with 1 or 3 relays (GPIO 40 / 2 / 1) |
 
-Von der Firmware genutzt werden Display, Touch und Hintergrundbeleuchtung. Relais und SD-Karte sind (noch) nicht eingebunden.
+The firmware uses display, touch and backlight. Relays and SD card are not (yet) used.
 
 ### Display
-| Merkmal | Wert |
+| Feature | Value |
 |---|---|
-| Typ | 4,0" IPS-LCD, quadratisch |
-| Auflösung | 480 × 480 Pixel |
-| Farben | 65 K (RGB565, 16 Bit) |
-| Controller | ST7701S, Pixel über 16-Bit-RGB-Parallelbus (DPI), Init-Befehle über 3-Draht-SPI |
-| Pixeltakt | 12 MHz (ca. 40 Bilder/s), H-Sync 10/8/50, V-Sync 10/8/20 (Front-Porch/Puls/Back-Porch) |
-| Hintergrundbeleuchtung | per PWM dimmbar (GPIO 38) |
+| Type | 4.0" IPS LCD, square |
+| Resolution | 480 × 480 pixels |
+| Colors | 65 K (RGB565, 16 bit) |
+| Controller | ST7701S, pixels via 16-bit RGB parallel bus (DPI), init commands via 3-wire SPI |
+| Pixel clock | 12 MHz (approx. 40 frames/s), H-sync 10/8/50, V-sync 10/8/20 (front porch/pulse/back porch) |
+| Backlight | dimmable via PWM (GPIO 38) |
 
-Das Panel liest sein Bild laufend aus einem Bildspeicher im PSRAM; die Uhr zeichnet in einen zweiten Puffer und kopiert ihn je Bild hinüber (flackerfrei). Die Ansteuerung kommt aus LovyanGFX (`Panel_ST7701_guition_esp32_4848S040` mit der passenden Init-Sequenz, `Bus_RGB`).
+The panel continuously reads its image from a frame memory in PSRAM; the clock draws into a second buffer and copies it over once per frame (flicker-free). The driver comes from LovyanGFX (`Panel_ST7701_guition_esp32_4848S040` with the matching init sequence, `Bus_RGB`).
 
 ### Touch
-| Merkmal | Wert |
+| Feature | Value |
 |---|---|
-| Typ | kapazitiv |
-| Controller | GT911, I²C-Adresse `0x5D` (oder `0x14`, wird automatisch probiert) |
-| INT / Reset | nicht angeschlossen |
+| Type | capacitive |
+| Controller | GT911, I²C address `0x5D` (or `0x14`, tried automatically) |
+| INT / Reset | not connected |
 
-### Pinbelegung
-| Funktion | GPIO |
+### Pinout
+| Function | GPIO |
 |---|---|
-| RGB Rot R0–R4 | 11, 12, 13, 14, 0 |
-| RGB Grün G0–G5 | 8, 20, 3, 46, 9, 10 |
-| RGB Blau B0–B4 | 4, 5, 6, 7, 15 |
+| RGB red R0–R4 | 11, 12, 13, 14, 0 |
+| RGB green G0–G5 | 8, 20, 3, 46, 9, 10 |
+| RGB blue B0–B4 | 4, 5, 6, 7, 15 |
 | DE / VSYNC / HSYNC / PCLK | 18 / 17 / 16 / 21 |
-| SPI für Init: CS / SCK / MOSI | 39 / 48 / 47 |
+| SPI for init: CS / SCK / MOSI | 39 / 48 / 47 |
 | LCD Backlight | 38 |
 | Touch SDA / SCL | 19 / 45 |
 
-Die Pins stehen in `smart-klokje/board_4848s040c.h`. Quelle ist die oben verlinkte Beschreibung; der Hersteller veröffentlicht kein offizielles Pinout, Board-Revisionen können abweichen.
+The pins are defined in `smart-klokje/board_4848s040c.h`. Source is the description linked above; the manufacturer publishes no official pinout, board revisions may differ.
 
-## Benötigte Libraries
+## Required libraries
 
-| Library | Version | Wofür |
+| Library | Version | Purpose |
 |---|---|---|
-| [LovyanGFX](https://github.com/lovyan03/LovyanGFX) | ab 1.2.0 (gebaut mit 1.3.1) | Bildpuffer (Sprite), Kreise, Bögen und Zeiger mit Kantenglättung; beim ESP32-2424S012 außerdem Display- (GC9A01) und Touchtreiber (CST816S), beim ESP32-4848S040C RGB-Bus, ST7701S und Touchtreiber (GT911) |
-| [GFX Library for Arduino](https://github.com/moononournation/Arduino_GFX) | 1.4.9 (nur ESP32-S3-1.85C) | QSPI-Ansteuerung des ST77916 (`Arduino_ESP32QSPI`) |
-| Arduino-ESP32 | 2.0.x (über `espressif32@6.9.0`) | Board-Unterstützung, bringt die übrigen Bibliotheken mit |
+| [LovyanGFX](https://github.com/lovyan03/LovyanGFX) | 1.2.0 or later (built with 1.3.1) | Frame buffer (sprite), anti-aliased circles, arcs and hands; on the ESP32-2424S012 also display (GC9A01) and touch driver (CST816S), on the ESP32-4848S040C RGB bus, ST7701S and touch driver (GT911) |
+| [GFX Library for Arduino](https://github.com/moononournation/Arduino_GFX) | 1.4.9 (ESP32-S3-1.85C only) | QSPI driver for the ST77916 (`Arduino_ESP32QSPI`) |
+| Arduino-ESP32 | 2.0.x (via `espressif32@6.9.0`) | Board support, brings the remaining libraries |
 
-Aus Arduino-ESP32 werden außerdem genutzt, ohne extra Installation: `WiFi`, `WebServer`, `DNSServer` (Captive Portal), `ESPmDNS` (`<hostname>.local`), `Preferences` (Einstellungen im Flash), `HTTPClient` und `WiFiClientSecure` (Button-URLs und Home Assistant per HTTP/HTTPS), beim ESP32-S3-1.85C zusätzlich `Wire` (I²C) und der SPI-Treiber von ESP-IDF (Lesen der Display-Kennung).
+Also used from Arduino-ESP32, without extra installation: `WiFi`, `WebServer`, `DNSServer` (captive portal), `ESPmDNS` (`<hostname>.local`), `Preferences` (settings in flash), `HTTPClient` and `WiFiClientSecure` (button URLs and Home Assistant via HTTP/HTTPS), and on the ESP32-S3-1.85C additionally `Wire` (I²C) and the ESP-IDF SPI driver (reading the display ID).
 
-Mit PlatformIO werden alle Libraries über `platformio.ini` automatisch geladen. In der Arduino IDE LovyanGFX und für das ESP32-S3-1.85C zusätzlich **GFX Library for Arduino** über den Bibliotheksverwalter installieren.
+With PlatformIO all libraries are fetched automatically via `platformio.ini`. In the Arduino IDE install LovyanGFX, and for the ESP32-S3-1.85C also **GFX Library for Arduino**, via the Library Manager.
 
-## Funktionen
-- 8 Zifferblatt-Designs, wählbar unter `http://SmartKlokje-XXXX.local/design` über Vorschaubilder, die die Uhr selbst in den eingestellten Farben zeichnet:
-  Analog klassisch, Analog modern, Analog Luxus (Taucheruhr-Stil mit Lünette und Datumsfenster),
-  Digital hh:mm, Digital hh / mm / ss untereinander, Unix-Timestamp, Neon, Kacheln
-- **Drei Stile (ab v2.21):** Die Button-Seiten folgen dem gewählten Design.
-  - *Standard* (die ersten 6 Designs): volle Farbflächen, ab v2.21 mit Glanz-Verlauf und kantengeglätteten Ringen, Bögen und Kanten.
-  - *Neon*: analoge Uhr mit Leuchtzeigern und einem Kometenschweif als Sekunde; Buttons als Leuchtringe bzw. getönte Flächen mit leuchtendem Rand, Fader auf der linken Seite als Drehregler-Bogen. Auf der Design-Seite setzt „Neon-Farben“ ein passendes Farbschema (Nachtblau, Cyan, Pink).
-  - *Kacheln*: große Digitalzeit (kantengeglättete Inter-Ziffern), Minutenpunkte am Rand; Buttons als 2×2-Kacheln, Fader als Füllstand von unten nach oben. Die Kacheln liegen im Uhrzeigersinn um 45° gedreht: links 1 oben links, 2 oben rechts, 3 unten rechts, 4 unten links; rechts 5 oben rechts, 6 unten rechts, 7 unten links, 8 oben links.
+## Features
+- 8 clock face designs, selectable at `http://SmartKlokje-XXXX.local/design` via preview images that the clock draws itself in the configured colors:
+  Analog classic, Analog modern, Analog luxury (diver style with bezel and date window),
+  Digital hh:mm, Digital hh / mm / ss stacked, Unix timestamp, Neon, Tiles
+- **Three styles (since v2.21):** the button pages follow the selected design.
+  - *Standard* (the first 6 designs): solid color areas, since v2.21 with a gloss gradient and anti-aliased rings, arcs and edges.
+  - *Neon*: analog clock with glowing hands and a comet tail as the second hand; buttons as glowing rings or tinted areas with a glowing edge, faders on the left page as a rotary arc. On the design page, "Neon colors" applies a matching color scheme (midnight blue, cyan, pink).
+  - *Tiles*: large digital time (anti-aliased Inter digits), minute dots along the edge; buttons as 2×2 tiles, faders as a fill level from bottom to top. The tiles are rotated clockwise by 45°: left page 1 top left, 2 top right, 3 bottom right, 4 bottom left; right page 5 top right, 6 bottom right, 7 bottom left, 8 top left.
 
-  ![Stil Standard](bilder/vorschau-stil-standard.png)
-  ![Stil Neon](bilder/vorschau-stil-neon.png)
-  ![Stil Kacheln](bilder/vorschau-stil-kacheln.png)
-- **Geglättete Schrift überall (Button-Seiten ab v2.23, Uhr-Designs und Meldungen ab v2.24):** Alle Texte erscheinen in kantengeglätteter Inter-Schrift statt in 1-Bit-Pixelschrift: Beschriftungen, Zustände, Fader-Werte, Rückmeldungen, Datum, Ziffern des Zifferblatts, Unix-Zeit, Statuszeile und Vollbild-Meldungen. Umlaute (ä ö ü ß) sowie ° € … – „ “ werden dargestellt, unbekannte Zeichen als „?“. Die 7-Segment-Ziffern der Digital-Designs werden ab v2.24 als geglättete Linien gezeichnet.
+  ![Standard style](bilder/vorschau-stil-standard.png)
+  ![Neon style](bilder/vorschau-stil-neon.png)
+  ![Tiles style](bilder/vorschau-stil-kacheln.png)
+- **Smooth font everywhere (button pages since v2.23, clock designs and messages since v2.24):** all texts use an anti-aliased Inter font instead of a 1-bit pixel font: labels, states, fader values, feedback, date, clock face numerals, Unix time, status line and full-screen messages. Umlauts (ä ö ü ß) as well as ° € … – „ " are supported (useful for your own button labels), unknown characters show as "?". Since v2.24 the 7-segment digits of the digital designs are drawn as smooth lines.
 
-  ![Button-Seiten mit geglätteter Schrift, 360×360 (PC-Simulation)](bilder/vorschau-button-schrift.png)
-  ![Uhr-Designs mit geglätteter Schrift, 360×360 (PC-Simulation)](bilder/vorschau-uhr-schrift.png)
-- Alle Farben frei wählbar (gleiche Seite), gelten für jedes Design
-- Display-Drehung in 90°-Schritten (gleiche Seite), Touch und Wischrichtungen drehen automatisch mit
-- **Swipe-Buttons:** Auf der Uhr nach rechts wischen → linke Seite mit 4 runden Buttons (oben/rechts/unten/links; auf eckigen Displays 4 Dreiecke, siehe oben).
-  Nach links wischen → rechte Seite mit 4 Viertel-Kuchenstücken (12–3, 3–6, 6–9, 9–12 Uhr).
-  In Gegenrichtung wischen oder 20 s nichts tun → zurück zur Uhr.
-- Jeder Button ist wahlweise eine **URL** oder spricht **Home Assistant** an (ab v2.18, siehe unten). Die Mitte zeigt nach dem Tippen kurz „OK“ oder den Fehler.
-- Belegung unter `http://SmartKlokje-XXXX.local/buttons`: Beschriftung, Farbe und Art für alle 8 Buttons, mit Test-Knöpfen.
-  Unbelegte Buttons werden blass dargestellt. HTTPS-Zertifikate werden nicht geprüft.
-- URL-Buttons senden ihre URL per HTTP/HTTPS (GET oder POST).
+  ![Button pages with smooth font, 360×360 (PC simulation)](bilder/vorschau-button-schrift.png)
+  ![Clock designs with smooth font, 360×360 (PC simulation)](bilder/vorschau-uhr-schrift.png)
+- Date on the clock in English since v2.26, e.g. "MO 29 NOV" (weekday SU MO TU WE TH FR SA, month JAN … DEC)
+- All colors freely selectable (same page), they apply to every design
+- Display rotation in 90° steps (same page), touch and swipe directions rotate along automatically
+- **Swipe buttons:** swipe right on the clock → left page with 4 round buttons (top/right/bottom/left; 4 triangles on square displays, see above).
+  Swipe left → right page with 4 quarter pie slices (12–3, 3–6, 6–9, 9–12 o'clock).
+  Swipe in the opposite direction or do nothing for 20 s → back to the clock.
+- Each button either calls a **URL** or talks to **Home Assistant** (since v2.18, see below). After a tap the center briefly shows "OK" or the error.
+- Configuration at `http://SmartKlokje-XXXX.local/buttons`: label, color and type for all 8 buttons, with test buttons.
+  Unassigned buttons are shown faded. HTTPS certificates are not verified.
+- URL buttons send their URL via HTTP/HTTPS (GET or POST).
 
-### Home Assistant (ab v2.18)
-Die Uhr spricht die [REST-API von Home Assistant](https://developers.home-assistant.io/docs/api/rest/) direkt an, ohne Add-on oder Integration auf HA-Seite.
+### Home Assistant (since v2.18)
+The clock talks directly to the [Home Assistant REST API](https://developers.home-assistant.io/docs/api/rest/), without any add-on or integration on the HA side.
 
-1. In Home Assistant: Profil → Sicherheit → **Long-Lived Access Token** erstellen.
-2. Auf der Uhr unter `/buttons`, Kasten „Home Assistant“: Adresse (z. B. `http://homeassistant.local:8123` oder `http://192.168.1.10:8123`) und Token eintragen, speichern, „Verbindung testen“. Der Token wird nie wieder angezeigt; leer lassen = unverändert.
-3. Bei einem Button die Art „Home Assistant: Taste“ oder „Home Assistant: Fader“ wählen und die `entity_id` eintragen. „Zustand abfragen“ zeigt, was die Uhr sieht und was ein Tippen senden würde.
+1. In Home Assistant: Profile → Security → create a **Long-Lived Access Token**.
+2. On the clock under `/buttons`, box "Home Assistant": enter the address (e.g. `http://homeassistant.local:8123` or `http://192.168.1.10:8123`) and the token, save, then "Test connection". The token is never shown again; leave empty = unchanged.
+3. For a button, choose the type "Home Assistant: button" or "Home Assistant: fader" and enter the `entity_id`. "Query state" shows what the clock sees and what a tap would send.
 
-**Taste:** zeigt unter der Beschriftung den Zustand (z. B. „an“, „zu“, „21.5 C“); ist die Entity aus, wird der Button gedämpft. Beim Tippen:
+**Button:** shows the state below the label (e.g. "on", "closed", "21.5 C"); if the entity is off, the button is dimmed. On tap:
 
-| Einstellung | Was gesendet wird |
+| Setting | What is sent |
 |---|---|
-| automatisch | passend zur Domain: `light`, `switch`, `fan`, `cover`, `valve`, `input_boolean`, `climate`, `siren`, `humidifier` → `toggle`; `script`, `scene` → `turn_on`; `button`, `input_button` → `press`; `automation` → `trigger`; `lock` → auf-/zuschließen; `media_player` → Play/Pause; `vacuum` → Start/zurück zur Station; `select`, `input_select` → nächste Option; Sensoren nur anzeigen; alles andere `homeassistant.toggle` |
-| Action senden | eigene Action, z. B. `light.turn_on`, mit `entity_id` und optionalen JSON-Daten, z. B. `{"brightness_pct":40,"color_name":"red"}` |
-| Event senden | Event mit frei wählbarem Typ (z. B. `klokje_taste`), Daten = JSON-Feld plus `entity_id`, falls eingetragen. In HA per Automation mit Auslöser „Event“ auswerten. |
-| Trigger (Webhook, ohne Antwort) | ab v2.20: `POST /api/webhook/<Webhook-ID>` mit den JSON-Daten als Body. Die Uhr zeigt sofort „gesendet“, wartet nicht auf eine Antwort und fragt keinen Zustand ab; `entity_id` kann leer bleiben, ein Token ist dafür nicht nötig. In HA eine Automation mit Auslöser „Webhook“ und dieser ID anlegen (Standard: nur aus dem lokalen Netz, Methode POST). |
+| automatic | depending on the domain: `light`, `switch`, `fan`, `cover`, `valve`, `input_boolean`, `climate`, `siren`, `humidifier` → `toggle`; `script`, `scene` → `turn_on`; `button`, `input_button` → `press`; `automation` → `trigger`; `lock` → lock/unlock; `media_player` → play/pause; `vacuum` → start/return to base; `select`, `input_select` → next option; sensors are display only; everything else `homeassistant.toggle` |
+| Send action | custom action, e.g. `light.turn_on`, with `entity_id` and optional JSON data, e.g. `{"brightness_pct":40,"color_name":"red"}` |
+| Send event | event with a freely chosen type (e.g. `klokje_button`), data = JSON field plus `entity_id` if set. Handle it in HA with an automation using the "Event" trigger. |
+| Trigger (webhook, no response) | since v2.20: `POST /api/webhook/<webhook ID>` with the JSON data as body. The clock shows "sent" right away, does not wait for a response and does not query any state; `entity_id` may stay empty, no token is needed. In HA create an automation with the "Webhook" trigger and this ID (default: local network only, method POST). |
 
-**Fader:** stellt einen Wert ein und zeigt ihn als Füllstand. Runder Button: von unten nach oben ziehen (oder an die gewünschte Höhe tippen), Viertel: im Uhrzeigersinn entlang des Bogens. Auf eckigen Displays bei allen Buttons im Uhrzeigersinn über das Tortenstück. Gesendet wird beim Loslassen; wer auf einem Fader beginnt, wechselt dabei nicht die Seite (zum Wischen außerhalb anfangen, auf der Viertel-Seite z. B. in der Mitte).
+**Fader:** sets a value and shows it as a fill level. Round button: drag from bottom to top (or tap at the desired height); quarter: drag clockwise along the arc. On square displays, drag clockwise across the wedge for all buttons. The value is sent on release; a gesture that starts on a fader never switches pages (to swipe, start outside, e.g. in the center of the quarter page).
 
-| Domain | Wert | Action |
+| Domain | Value | Action |
 |---|---|---|
-| `light` | Helligkeit 0–100 % (0 = aus) | `light.turn_on` mit `brightness_pct` bzw. `light.turn_off` |
-| `cover`, `valve` | Position 0–100 % | `cover.set_cover_position` / `valve.set_valve_position` |
-| `fan` | Geschwindigkeit 0–100 % | `fan.set_percentage` |
-| `media_player` | Lautstärke 0–100 % | `media_player.volume_set` |
-| `climate`, `water_heater` | Solltemperatur, Bereich und Schritt aus HA | `…set_temperature` |
-| `input_number`, `number` und Ähnliche | Wert, `min`/`max`/`step` aus HA | `…set_value` |
+| `light` | brightness 0–100 % (0 = off) | `light.turn_on` with `brightness_pct` or `light.turn_off` |
+| `cover`, `valve` | position 0–100 % | `cover.set_cover_position` / `valve.set_valve_position` |
+| `fan` | speed 0–100 % | `fan.set_percentage` |
+| `media_player` | volume 0–100 % | `media_player.volume_set` |
+| `climate`, `water_heater` | target temperature, range and step from HA | `…set_temperature` |
+| `input_number`, `number` and similar | value, `min`/`max`/`step` from HA | `…set_value` |
 
-Abgefragt wird nur, was gerade zu sehen ist: Die Uhr holt den Zustand der 4 sichtbaren Buttons beim Öffnen einer Button-Seite und dann alle 4 s, nach einem Befehl sofort. Alle Anfragen laufen in einem eigenen Task, Anzeige und Touch stocken dabei nicht.
+Only what is visible gets queried: the clock fetches the state of the 4 visible buttons when a button page opens and then every 4 s, and immediately after a command. All requests run in a separate task, so display and touch never stall.
 
-- **Firmware-Update über WLAN (OTA)** unter `http://SmartKlokje-XXXX.local/update`: die `…-app.bin` auswählen, hochladen, die Uhr installiert sie und startet neu. Einstellungen bleiben erhalten; schlägt es fehl, läuft die alte Firmware weiter. Die -full.bin wird abgelehnt. Ab v2.25 zeigt die Seite oben den Gerätenamen und den passenden Dateinamen (z. B. `Smart-Klokje-v…-ESP32-2424S012-app.bin`) und fragt nach, wenn die gewählte Datei nicht zum Gerät passt.
-- **Touch justieren** unter `/touch`: Schwellen für Wischen und Tippen sowie die Loslass-Verzögerung (überbrückt Aussetzer des Touch-Chips) per Schieberegler, mit Live-Anzeige der letzten Gesten
-- **Hostname** unter `/wifi` frei wählbar. Standard ist `SmartKlokje-XXXX`, wobei XXXX die letzten 4 Stellen der MAC-Adresse sind (steht auf der Statusseite und im Router). Erreichbar unter `http://<name>.local`
-- Der Browser-Tab zeigt ab v2.25 den Hostnamen der Uhr (z. B. „SmartKlokje-1A2B · Smart-Klokje“), so lassen sich mehrere Uhren auseinanderhalten
-- Webseite im eigenen Layout (helles/dunkles Schema nach Systemeinstellung), komplett eingebettet, lädt nichts aus dem Internet
-- Firmware-Version auf Statusseite und in der Fußzeile jeder Webseite
-- Gleitender Sekundenzeiger, flackerfrei über einen Bildpuffer
-- Uhrzeit per NTP, Zeitzone unter `http://SmartKlokje-XXXX.local/zeit` wählbar (20 Zonen zur Auswahl oder eigene POSIX-Angabe, Standard Europa/Berlin), Sommer-/Winterzeit automatisch
-- WLAN-Zugangsdaten werden dauerhaft im Flash gespeichert
-- Keine oder falsche Zugangsdaten → nach 20 s öffnet die Uhr den Access Point **`Smart-Klokje-Setup`** (offen, ohne Passwort). Handy verbinden, die Einrichtungsseite öffnet sich meist von selbst, sonst `http://192.168.4.1` aufrufen. Netzwerk auswählen, Passwort eingeben, speichern: die Uhr startet neu und verbindet sich.
-- Ist niemand 5 min lang mit dem Setup-AP verbunden und es gibt gespeicherte Daten (z. B. Router war nur kurz aus), startet die Uhr neu und versucht es erneut.
-- Im normalen Betrieb ist die Uhr unter `http://SmartKlokje-XXXX.local` bzw. ihrer IP erreichbar (Status, Design & Farben, Buttons, Zeitzone, WLAN).
-- Auf der Uhr kurz tippen: IP-Adresse und darunter die Versionsnummer werden 5 s eingeblendet
-- Auf der Uhr 5 s halten: Setup-AP manuell öffnen
+- **Firmware update over Wi-Fi (OTA)** at `http://SmartKlokje-XXXX.local/update`: choose the `…-app.bin`, upload, the clock installs it and restarts. Settings are kept; if it fails, the old firmware keeps running. The -full.bin is rejected. Since v2.25 the page shows the device name and the matching file name at the top (e.g. `Smart-Klokje-v…-ESP32-2424S012-app.bin`) and asks for confirmation if the chosen file does not match the device.
+- **Touch tuning** at `/touch`: thresholds for swipe and tap and the release delay (bridges dropouts of the touch chip) via sliders, with a live view of the latest gestures
+- **Hostname** freely selectable at `/wifi`. Default is `SmartKlokje-XXXX`, where XXXX are the last 4 digits of the MAC address (shown on the status page and in the router). Reachable at `http://<name>.local`
+- Since v2.25 the browser tab shows the clock's hostname (e.g. "SmartKlokje-1A2B · Smart-Klokje"), so several clocks can be told apart
+- Web pages in their own layout (light/dark scheme following the system setting), fully embedded, nothing is loaded from the internet
+- Firmware version on the status page and in the footer of every web page
+- Sweeping second hand, flicker-free via a frame buffer
+- Time via NTP, time zone selectable at `http://SmartKlokje-XXXX.local/time` (20 zones to choose from or a custom POSIX string, default Europe/Berlin), daylight saving time automatic. The old address `/zeit` (up to v2.25) redirects to `/time`.
+- Wi-Fi credentials are stored permanently in flash
+- No or wrong credentials → after 20 s the clock opens the access point **`Smart-Klokje-Setup`** (open, no password). Connect your phone; the setup page usually opens by itself, otherwise go to `http://192.168.4.1`. Select the network, enter the password, save: the clock restarts and connects.
+- If nobody connects to the setup AP for 5 min and credentials are stored (e.g. the router was only off briefly), the clock restarts and tries again.
+- In normal operation the clock is reachable at `http://SmartKlokje-XXXX.local` or its IP (status, design & colors, buttons, time zone, Wi-Fi).
+- Tap the clock briefly: the IP address and below it the version number are shown for 5 s
+- Hold the clock for 5 s: open the setup AP manually
 
-## Bauen und Flashen
+## Building and flashing
 
-### PlatformIO (empfohlen)
-Projektordner in VS Code mit PlatformIO öffnen. `platformio.ini` enthält je Gerät ein Environment; unten in der Statusleiste das passende wählen und **Upload** drücken. Auf der Kommandozeile:
+### PlatformIO (recommended)
+Open the project folder in VS Code with PlatformIO. `platformio.ini` contains one environment per device; pick the right one in the status bar at the bottom and press **Upload**. On the command line:
 
     pio run -e esp32-2424s012 -t upload          # ESP32-2424S012C-I
     pio run -e ws-s3-touch-lcd-185c -t upload    # Waveshare ESP32-S3-Touch-LCD-1.85C
     pio run -e esp32-4848s040c -t upload         # Sunton/Guition ESP32-4848S040C
-    pio run                                      # alle bauen
+    pio run                                      # build all
 
 ### Arduino IDE
-1. Boardverwalter: **esp32 by Espressif** installieren.
-2. Bibliotheksverwalter: **LovyanGFX** installieren.
-3. `smart-klokje/smart-klokje.ino` öffnen (die übrigen Dateien im Ordner werden automatisch mitkompiliert).
-4. Board wählen, das Gerät erkennt die Firmware am Chip (Ausnahme ESP32-4848S040C, siehe unten):
+1. Boards Manager: install **esp32 by Espressif**.
+2. Library Manager: install **LovyanGFX**.
+3. Open `smart-klokje/smart-klokje.ino` (the other files in the folder are compiled automatically).
+4. Select the board; the firmware detects the device by its chip (except the ESP32-4848S040C, see below):
    - ESP32-2424S012C-I: **ESP32C3 Dev Module**, **USB CDC On Boot: Enabled**
    - ESP32-S3-Touch-LCD-1.85C: **ESP32S3 Dev Module**, **USB CDC On Boot: Enabled**, **Flash Size: 16MB**, **PSRAM: OPI PSRAM**, **Partition Scheme: 16M Flash (3MB APP/9.9MB FATFS)**
-   - ESP32-4848S040C: wie das 1.85C, aber **USB CDC On Boot: Disabled**. Weil beide Geräte ESP32-S3 sind, vorher in `smart-klokje/board.h` die Zeile `// #define BOARD_ESP32_4848S040C` aktivieren (`//` entfernen).
-5. Port wählen, hochladen.
+   - ESP32-4848S040C: like the 1.85C, but **USB CDC On Boot: Disabled**. Because both devices are ESP32-S3, first enable the line `// #define BOARD_ESP32_4848S040C` in `smart-klokje/board.h` (remove the `//`).
+5. Select the port, upload.
 
-Falls das Board nicht in den Upload-Modus geht: **Boot** gedrückt halten, kurz **Reset** drücken, Boot loslassen.
+If the board does not enter upload mode: hold **Boot**, briefly press **Reset**, release Boot.
 
-### Fertige Firmware
-Liegt in `firmware/`, je Gerät eine eigene Datei mit Gerätenamen (siehe `firmware/README.md`). Über WLAN (`/update`) nimmt die Uhr nur die `…-app.bin` für ihr eigenes Gerät an: geprüft werden die Chip-Kennung und ab v2.17 zusätzlich eine Gerätekennung in der Datei (`SK-BOARD:<Gerät>;`), weil das 1.85C und das 4848S040C beide ESP32-S3 sind.
+### Prebuilt firmware
+Located in `firmware/`, one file per device with the device name (see `firmware/README.md`). Over Wi-Fi (`/update`) the clock only accepts the `…-app.bin` for its own device: it checks the chip ID and, since v2.17, also a device tag inside the file (`SK-BOARD:<device>;`), because the 1.85C and the 4848S040C are both ESP32-S3.
 
-## Aufbau
-| Datei | Aufgabe |
+## Structure
+| File | Purpose |
 |---|---|
-| `smart-klokje.ino` | Ablauf, Touch (Tippen, Halten, Wischen), Seitenwechsel |
-| `board.h` | Geräteneutrale Schnittstelle (Bildpuffer, Anzeige, Touch, Drehung, Helligkeit) und Auswahl des Geräts |
-| `board_2424s012.*` | ESP32-2424S012C-I: Pins, Display GC9A01 und Touch CST816S über LovyanGFX |
-| `board_4848s040c.*` | Sunton/Guition ESP32-4848S040C: Pins, ST7701S über RGB-Bus und Touch GT911 über LovyanGFX |
-| `board_ws_s3_185c.cpp` | Waveshare ESP32-S3-Touch-LCD-1.85C: ST77916 über QSPI (Arduino_GFX-Bus), Touch CST816, IO-Expander TCA9554, Pins, Diagnose |
-| `clock_face.*` | Zeichnet die 8 Designs und die beiden Button-Seiten in drei Stilen in jeder Displaygröße, Trefferprüfung |
-| `aa_text.h`, `font_aa.h` | Kantengeglättete Schrift (ab v2.23, Inter SemiBold, OFL): je Gerät eine Textschrift (ASCII und ÄÖÜäöüß°€…–„“) und große Ziffern, 4 Bit Graustufen, lauflängenkomprimiert; erzeugt mit `tools/make_aa_fonts.py`. Gezeichnet wird mit eigenem Code in `clock_face.cpp` direkt aus dem Flash, verkleinert per Flächenmittel und nur mit Ganzzahlen (der ESP32-C3 hat keine Gleitkomma-Einheit). Nicht mit dem VLW-Font von LovyanGFX, der jede Glyphe auf den Stack kopiert und so in v2.21 Abstürze verursachte |
-| `button_action.*` | Sendet die URL eines Buttons (HTTP/HTTPS, GET/POST) |
-| `ha_client.*` | Home-Assistant-REST-API: Zustände abfragen, Actions/Events senden, Fader-Werte je Domain; eigener Task, kleiner JSON-Scanner statt Bibliothek |
-| `settings.*` | Speichert WLAN, Farben (`Theme`), Design, Buttons und Home-Assistant-Zugang im Flash |
-| `net_manager.*` | WLAN, Setup-AP mit Captive Portal, Webserver mit allen Seiten |
+| `smart-klokje.ino` | Main flow, touch (tap, hold, swipe), page switching |
+| `board.h` | Device-neutral interface (frame buffer, output, touch, rotation, brightness) and device selection |
+| `board_2424s012.*` | ESP32-2424S012C-I: pins, GC9A01 display and CST816S touch via LovyanGFX |
+| `board_4848s040c.*` | Sunton/Guition ESP32-4848S040C: pins, ST7701S via RGB bus and GT911 touch via LovyanGFX |
+| `board_ws_s3_185c.cpp` | Waveshare ESP32-S3-Touch-LCD-1.85C: ST77916 via QSPI (Arduino_GFX bus), CST816 touch, TCA9554 IO expander, pins, diagnostics |
+| `clock_face.*` | Draws the 8 designs and both button pages in three styles at any display size, hit testing |
+| `aa_text.h`, `font_aa.h` | Anti-aliased font (since v2.23, Inter SemiBold, OFL): per device one text font (ASCII and ÄÖÜäöüß°€…–„") and large digits, 4-bit grayscale, run-length encoded; generated with `tools/make_aa_fonts.py`. Drawn by our own code in `clock_face.cpp` straight from flash, downscaled by area averaging using integers only (the ESP32-C3 has no floating-point unit). Not via LovyanGFX's VLW font, which copies each glyph onto the stack and caused crashes in v2.21 |
+| `button_action.*` | Sends a button's URL (HTTP/HTTPS, GET/POST) |
+| `ha_client.*` | Home Assistant REST API: query states, send actions/events, fader values per domain; own task, small JSON scanner instead of a library |
+| `settings.*` | Stores Wi-Fi, colors (`Theme`), design, buttons and Home Assistant access in flash |
+| `net_manager.*` | Wi-Fi, setup AP with captive portal, web server with all pages |
 
-## Versionsnummer
-Die Firmware-Version steht in `smart-klokje/version.h` (`FW_VERSION`) und wird mit **jedem Pull Request um 1 erhöht** (2.10 → 2.11 → 2.12 …). Eine neue Baustufe bekommt eine neue Hauptversion (3.0). Alle Geräte tragen immer dieselbe Versionsnummer. Bei jedem Versionssprung werden mit angepasst: die Überschrift, die Zeile „Aktuelle Version“ und die Gerätetabelle oben in dieser README, die Zeile „Stand“ in den Eckdaten und die Firmware-Dateien in `firmware/` (je Gerät `Smart-Klokje-v<Version>-<Gerät>-app.bin` und `-full.bin`). Angezeigt wird die Version auf der Statusseite, in der Fußzeile jeder Webseite, beim WLAN-Verbindungsaufbau und nach kurzem Tippen auf dem Display und in der seriellen Ausgabe.
+## Version number
+The firmware version is in `smart-klokje/version.h` (`FW_VERSION`) and is **increased by 1 with every pull request** (2.10 → 2.11 → 2.12 …). A new stage gets a new major version (3.0). All devices always carry the same version number. On every version bump the following are updated too: the heading, the "Current version" line and the device table at the top of this README, the "Status" line in the key facts and the firmware files in `firmware/` (per device `Smart-Klokje-v<version>-<device>-app.bin` and `-full.bin`). The version is shown on the status page, in the footer of every web page, while connecting to Wi-Fi and after a short tap on the display, and in the serial output.
 
-## Neues Gerät ergänzen
-1. `smart-klokje/board_<gerät>.cpp` anlegen, die Funktionen aus `board.h` umsetzen und den Inhalt mit `#ifdef BOARD_<GERÄT>` einklammern.
-2. In `board.h` das Build-Flag eintragen.
-3. In `platformio.ini` ein Environment mit `-D BOARD_<GERÄT>` anlegen.
-4. README um einen Geräte-Abschnitt ergänzen. Zifferblätter und Seiten skalieren automatisch mit der Displaygröße (rund, quadratisch).
+## Adding a new device
+1. Create `smart-klokje/board_<device>.cpp`, implement the functions from `board.h` and wrap the contents in `#ifdef BOARD_<DEVICE>`.
+2. Add the build flag in `board.h`.
+3. Add an environment with `-D BOARD_<DEVICE>` in `platformio.ini`.
+4. Add a device section to this README. Clock faces and pages scale automatically with the display size (round, square).
 
-## Hinweise
-- Der Quellordner heißt seit v2.16 `smart-klokje/` (vorher `RundUhr/`), der Sketch entsprechend `smart-klokje.ino`; die Arduino IDE verlangt, dass Ordner und `.ino` gleich heißen. Die gespeicherten Einstellungen bleiben beim Update erhalten.
-- Die Touch-Schwellen unter `/touch` gelten in Pixeln des 240er-Displays und werden beim 360er-Display automatisch um 1,5, beim 480er-Display um 2 vergrößert.
-- Steht die Anzeige gedreht, unter `http://SmartKlokje-XXXX.local/design` die Drehung einstellen.
-- Serielle Ausgabe (115200 Baud) zeigt WLAN-Status, IP und Fehler.
-- Sind Wischrichtung oder Button-Treffer vertauscht (Touch anders ausgerichtet als das Display), gibt die serielle Ausgabe bei jedem Tipp die Koordinaten aus (`[Touch] Tipp x,y -> Button n`).
+## Notes
+- Since v2.16 the source folder is called `smart-klokje/` (previously `RundUhr/`), the sketch accordingly `smart-klokje.ino`; the Arduino IDE requires folder and `.ino` to have the same name. Stored settings are kept across updates.
+- Switching the texts to English in v2.26 does not touch the stored settings: Wi-Fi, colors, buttons, Home Assistant access and time zone stay as they are.
+- The touch thresholds at `/touch` are in pixels of the 240 display and are automatically scaled by 1.5 on the 360 display and by 2 on the 480 display.
+- If the display is rotated, set the rotation at `http://SmartKlokje-XXXX.local/design`.
+- The serial output (115200 baud) shows Wi-Fi status, IP and errors.
+- If swipe direction or button hits are swapped (touch oriented differently from the display), the serial output prints the coordinates on every tap (`[Touch] Tap x,y -> button n`).

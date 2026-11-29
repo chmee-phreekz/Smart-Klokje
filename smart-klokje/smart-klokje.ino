@@ -107,7 +107,7 @@ static void fireButton(int idx) {
     if (b.kind == KIND_HA_BUTTON && b.haMode == HA_TRIGGER) {
       // Trigger ohne Antwort: sofort bestätigen, nicht auf Home Assistant warten
       bool ok = cfg.haUrl.length();
-      statusText = ok ? "gesendet" : "HA fehlt";
+      statusText = ok ? "sent" : "no HA";
       statusColor = ok ? 0x40E040 : 0xFF4040;
       statusUntil = millis() + STATUS_MS;
     } else {
@@ -143,7 +143,7 @@ static void onRelease(uint32_t now) {
 
   // Wischen: genug waagerechte Strecke und eher waagerecht als senkrecht
   if (adx >= swipeMinPx() && adx > ady) {
-    snprintf(logLine, sizeof(logLine), "Wischen %s  dx=%d dy=%d  %u ms", dx > 0 ? "nach rechts" : "nach links",
+    snprintf(logLine, sizeof(logLine), "Swipe %s  dx=%d dy=%d  %u ms", dx > 0 ? "right" : "left",
              dx, dy, (unsigned)dur);
     net.logTouch(logLine);
     // Wischen: Finger nach rechts -> Seite links davon, Finger nach links -> Seite rechts
@@ -155,14 +155,14 @@ static void onRelease(uint32_t now) {
     if (np != page) {
       page = np;
       statusText = "";
-      Serial.printf("[Touch] Seite %d\n", page);
+      Serial.printf("[Touch] Page %d\n", page);
     }
     lastInteraction = now;
     return;
   }
 
   if (adx > tapMaxPx() || ady > tapMaxPx()) {
-    snprintf(logLine, sizeof(logLine), "ignoriert (zwischen Tippen und Wischen)  dx=%d dy=%d  %u ms", dx, dy,
+    snprintf(logLine, sizeof(logLine), "ignored (between tap and swipe)  dx=%d dy=%d  %u ms", dx, dy,
              (unsigned)dur);
     net.logTouch(logLine);
     pressedBtn = -1;
@@ -170,7 +170,7 @@ static void onRelease(uint32_t now) {
   }
 
   // Tippen
-  snprintf(logLine, sizeof(logLine), "Tippen bei %d,%d  dx=%d dy=%d  %u ms", (int)tsx, (int)tsy, dx, dy,
+  snprintf(logLine, sizeof(logLine), "Tap at %d,%d  dx=%d dy=%d  %u ms", (int)tsx, (int)tsy, dx, dy,
            (unsigned)dur);
   net.logTouch(logLine);
   if (page == 0) {
@@ -178,7 +178,7 @@ static void onRelease(uint32_t now) {
     return;
   }
   int idx = ClockFace::hitTest(page < 0, tsx, tsy);
-  Serial.printf("[Touch] Tipp %d,%d -> Button %d\n", (int)tsx, (int)tsy, idx);
+  Serial.printf("[Touch] Tap %d,%d -> button %d\n", (int)tsx, (int)tsy, idx);
   if (idx >= 0) fireButton(idx);
   pressedBtn = -1;
 }
@@ -227,7 +227,7 @@ static void handleTouch() {
     touchDown = false;
     if (faderIdx >= 0) {
       char logLine[64];
-      snprintf(logLine, sizeof(logLine), "Fader %d auf %d %%", faderIdx + 1, (int)roundf(faderFrac * 100));
+      snprintf(logLine, sizeof(logLine), "Fader %d to %d %%", faderIdx + 1, (int)roundf(faderFrac * 100));
       net.logTouch(logLine);
       ha::setFader(faderIdx, faderFrac);
       statusText = "...";
@@ -262,8 +262,8 @@ static void sendThumb(uint8_t design, WebServer &srv) {
 
 static void drawOta() {
   int p = net.otaPercent();
-  face.drawMessage("Update", "Neue Firmware", "wird installiert", p >= 0 ? String(p) + " %" : String("..."),
-                   "Nicht ausschalten!");
+  face.drawMessage("Update", "New firmware", "installing", p >= 0 ? String(p) + " %" : String("..."),
+                   "Do not power off!");
 }
 
 static void render() {
@@ -275,13 +275,13 @@ static void render() {
   switch (net.mode()) {
     case NetManager::Mode::Connecting:
       page = 0;
-      face.drawMessage("WLAN", "Verbinde mit", cfg.wifiSsid, "...", "v" FW_VERSION);
+      face.drawMessage("Wi-Fi", "Connecting to", cfg.wifiSsid, "...", "v" FW_VERSION);
       return;
 
     case NetManager::Mode::Portal:
       page = 0;
-      face.drawMessage("WLAN-Setup", "1. Verbinden mit WLAN", net.apName(),
-                       "2. Im Browser oeffnen:", "http://" + net.ip());
+      face.drawMessage("Wi-Fi setup", "1. Join Wi-Fi", net.apName(),
+                       "2. Open in browser:", "http://" + net.ip());
       return;
 
     case NetManager::Mode::Connected:
@@ -290,7 +290,7 @@ static void render() {
 
   if (!net.timeSynced()) {
     page = 0;
-    face.drawMessage("Uhrzeit", "Hole Zeit vom", "Internet ...", "", net.ip());
+    face.drawMessage("Time", "Getting time", "from internet ...", "", net.ip());
     return;
   }
 
@@ -322,15 +322,15 @@ static void render() {
 
   String info;
   if (now < infoUntil)                     info = net.ip() + "\nv" FW_VERSION;
-  else if (WiFi.status() != WL_CONNECTED)  info = "WLAN getrennt";
+  else if (WiFi.status() != WL_CONNECTED)  info = "Wi-Fi lost";
   face.drawClock(lt, tv.tv_sec, tv.tv_usec / 1000, info);
 }
 
 void setup() {
   Serial.begin(115200);
   delay(200);
-  Serial.println("\n[Smart-Klokje] Start, Firmware v" FW_VERSION);
-  Serial.printf("[Smart-Klokje] Gerät: %s\n", board::NAME);
+  Serial.println("\n[Smart-Klokje] Start, firmware v" FW_VERSION);
+  Serial.printf("[Smart-Klokje] Device: %s\n", board::NAME);
 
   settings::load(cfg);
 

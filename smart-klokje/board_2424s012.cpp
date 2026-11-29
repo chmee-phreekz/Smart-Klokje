@@ -5,7 +5,7 @@
 
 namespace board {
 
-const char *const NAME   = "ESP32-2424S012C-I (ESP32-C3, 1,28\" 240x240)";
+const char *const NAME   = "ESP32-2424S012C-I (ESP32-C3, 1.28\" 240x240)";
 const char *const FW_TAG = BOARD_FW_TAG;
 
 static LGFX        lcd;
@@ -36,7 +36,7 @@ LGFX_Sprite *canvas() { return sprOk ? &spr : nullptr; }
 void present() { if (sprOk) spr.pushSprite(0, 0); }
 
 String info() {
-  return String("Display GC9A01 · Puffer ") + (!sprOk ? "keiner" : spr.getColorDepth() == 16 ? "16 Bit" : "8 Bit");
+  return String("Display GC9A01 · buffer ") + (!sprOk ? "none" : spr.getColorDepth() == 16 ? "16 bit" : "8 bit");
 }
 
 }  // namespace board

@@ -15,7 +15,8 @@ static inline float s(float v) { return v * S; }   // Länge umrechnen
 static constexpr uint32_t C_WHITE = 0xFFFFFF;
 static constexpr uint32_t C_BLACK = 0x000000;
 
-static const char *WD[] = {"SO", "MO", "DI", "MI", "DO", "FR", "SA"};
+static const char *WD[] = {"SU", "MO", "TU", "WE", "TH", "FR", "SA"};
+static const char *MON[] = {"JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"};
 
 static uint32_t mix(uint32_t a, uint32_t b, float f) {   // f = Anteil von b
   auto ch = [&](int sh) {
@@ -346,8 +347,8 @@ bool ClockFace::begin() {
   CX = DW / 2;
   CY = DH / 2;
   S  = (DW < DH ? DW : DH) / 240.0f;
-  Serial.printf("[Display] %dx%d %s, Maßstab %.2f, Puffer: %s\n", DW, DH, RECT ? "eckig" : "rund", S,
-                _c ? (_c->getColorDepth() == 16 ? "16 Bit" : "8 Bit") : "keiner");
+  Serial.printf("[Display] %dx%d %s, scale %.2f, buffer: %s\n", DW, DH, RECT ? "square" : "round", S,
+                _c ? (_c->getColorDepth() == 16 ? "16 bit" : "8 bit") : "none");
   return _c != nullptr;
 }
 
@@ -682,7 +683,7 @@ void ClockFace::drawDigital(const tm &t, int ms, const String &info) {
   seg7Draw(g, mm, x, yc, h, th.minuteHand);
 
   char d[16];
-  snprintf(d, sizeof(d), "%s %02d.%02d.", WD[t.tm_wday % 7], t.tm_mday, t.tm_mon + 1);
+  snprintf(d, sizeof(d), "%s %02d %s", WD[t.tm_wday % 7], t.tm_mday, MON[t.tm_mon % 12]);
   fitText(d, CX, CY - s(62), s(140), PX_MED, th.numbers);
 
   if (info.length()) infoLine(info, CY + s(58));
@@ -1129,7 +1130,7 @@ void ClockFace::buttonsTiles(bool left, const ButtonView *buttons, int pressed, 
     if (status.length()) {
       aaText(g, AA_TEXT, status.c_str(), DW - s(12), s(24), s(PX_MED), statusColor, AA_MIDDLE_RIGHT, s(130));
     } else {
-      snprintf(buf, sizeof(buf), "%s %d.%d.", WD[t.tm_wday % 7], t.tm_mday, t.tm_mon + 1);
+      snprintf(buf, sizeof(buf), "%s %d %s", WD[t.tm_wday % 7], t.tm_mday, MON[t.tm_mon % 12]);
       aaText(g, AA_TEXT, buf, DW - s(12), s(24), s(PX_SMALL), mix(bg, fg, 0.55f), AA_MIDDLE_RIGHT);
     }
   } else {
@@ -1263,7 +1264,7 @@ void ClockFace::drawTiles(const tm &t, int ms, const String &info) {
   }
 
   char d[16];
-  snprintf(d, sizeof(d), "%s %d.%d.", WD[t.tm_wday % 7], t.tm_mday, t.tm_mon + 1);
+  snprintf(d, sizeof(d), "%s %d %s", WD[t.tm_wday % 7], t.tm_mday, MON[t.tm_mon % 12]);
   aaText(g, AA_TEXT, d, CX, CY - s(44), s(PX_MED), mix(bg, th.numbers, 0.6f), AA_CENTER, s(120));
 
   // Uhrzeit: Stunden und Minuten in eigenen Farben, Doppelpunkt dazwischen
