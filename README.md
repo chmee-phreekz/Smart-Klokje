@@ -1,14 +1,14 @@
-# Smart-Klokje v2.24
+# Smart-Klokje v2.25
 
-**Aktuelle Version: v2.24** · Baustufe 2: 8 Designs in 3 Stilen, Swipe-Buttons mit Home-Assistant-Anbindung, OTA-Update · jetzt für mehrere Geräte
+**Aktuelle Version: v2.25** · Baustufe 2: 8 Designs in 3 Stilen, Swipe-Buttons mit Home-Assistant-Anbindung, OTA-Update · jetzt für mehrere Geräte
 
 Firmware „Smart-Klokje“ (früher RundUhr) für runde (und ab v2.17 auch quadratische) ESP32-Touchdisplays. Eine gemeinsame Codebasis, je Gerät ein eigenes Build; **alle Geräte tragen dieselbe Versionsnummer**.
 
 | Gerät | Chip | Display | PlatformIO-Environment | Firmware-Dateien |
 |---|---|---|---|---|
-| [ESP32-2424S012C-I](#gerät-1-esp32-2424s012c-i-128-240240) | ESP32-C3 | 1,28" rund, 240×240, GC9A01 | `esp32-2424s012` | `Smart-Klokje-v2.24-ESP32-2424S012-…` |
-| [Waveshare ESP32-S3-Touch-LCD-1.85C](#gerät-2-waveshare-esp32-s3-touch-lcd-185c-185-360360) | ESP32-S3 | 1,85" rund, 360×360, ST77916 | `ws-s3-touch-lcd-185c` | `Smart-Klokje-v2.24-ESP32-S3-Touch-LCD-1.85C-…` |
-| [Sunton/Guition ESP32-4848S040C](#gerät-3-sunton--guition-esp32-4848s040c-40-480480) | ESP32-S3 | 4,0" quadratisch, 480×480, ST7701S | `esp32-4848s040c` | `Smart-Klokje-v2.24-ESP32-4848S040C-…` |
+| [ESP32-2424S012C-I](#gerät-1-esp32-2424s012c-i-128-240240) | ESP32-C3 | 1,28" rund, 240×240, GC9A01 | `esp32-2424s012` | `Smart-Klokje-v2.25-ESP32-2424S012-…` |
+| [Waveshare ESP32-S3-Touch-LCD-1.85C](#gerät-2-waveshare-esp32-s3-touch-lcd-185c-185-360360) | ESP32-S3 | 1,85" rund, 360×360, ST77916 | `ws-s3-touch-lcd-185c` | `Smart-Klokje-v2.25-ESP32-S3-Touch-LCD-1.85C-…` |
+| [Sunton/Guition ESP32-4848S040C](#gerät-3-sunton--guition-esp32-4848s040c-40-480480) | ESP32-S3 | 4,0" quadratisch, 480×480, ST7701S | `esp32-4848s040c` | `Smart-Klokje-v2.25-ESP32-4848S040C-…` |
 
 ![Vorschau (PC-Simulation der Zeichenroutinen)](docs/vorschau-v2.png)
 
@@ -17,7 +17,7 @@ Firmware „Smart-Klokje“ (früher RundUhr) für runde (und ab v2.17 auch quad
 | | |
 |---|---|
 | Projekt | Smart-Klokje: WLAN-Uhr mit rundem Touchdisplay, 8 Zifferblättern und 8 frei belegbaren Buttons (URL oder Home Assistant, auch als Fader) |
-| Stand | Baustufe 2, Firmware v2.24 (siehe `smart-klokje/version.h`), gleiche Version für alle Geräte |
+| Stand | Baustufe 2, Firmware v2.25 (siehe `smart-klokje/version.h`), gleiche Version für alle Geräte |
 | Geräte | ESP32-2424S012C-I (1,28", 240×240), Waveshare ESP32-S3-Touch-LCD-1.85C (1,85", 360×360) und Sunton/Guition ESP32-4848S040C (4,0", 480×480) |
 | Firmware | Arduino-Framework, gebaut mit PlatformIO (`espressif32@6.9.0` = Arduino-ESP32 2.0.17) |
 | Speicherbedarf | ESP32-2424S012: ca. 1,22 MB Flash (App-Image 1.275.712 von 1.310.720 Byte, ca. 34 KB frei), ca. 50 KB RAM statisch + 115 KB Bildpuffer · ESP32-S3-1.85C: ca. 1,19 MB Flash (18 %), Bildpuffer 253 KB im PSRAM · ESP32-4848S040C: ca. 1,20 MB Flash (18 %), Bildpuffer und Bildspeicher des Panels je 450 KB im PSRAM |
@@ -262,9 +262,10 @@ Die Uhr spricht die [REST-API von Home Assistant](https://developers.home-assist
 
 Abgefragt wird nur, was gerade zu sehen ist: Die Uhr holt den Zustand der 4 sichtbaren Buttons beim Öffnen einer Button-Seite und dann alle 4 s, nach einem Befehl sofort. Alle Anfragen laufen in einem eigenen Task, Anzeige und Touch stocken dabei nicht.
 
-- **Firmware-Update über WLAN (OTA)** unter `http://SmartKlokje-XXXX.local/update`: die `…-app.bin` auswählen, hochladen, die Uhr installiert sie und startet neu. Einstellungen bleiben erhalten; schlägt es fehl, läuft die alte Firmware weiter. Die -full.bin wird abgelehnt.
+- **Firmware-Update über WLAN (OTA)** unter `http://SmartKlokje-XXXX.local/update`: die `…-app.bin` auswählen, hochladen, die Uhr installiert sie und startet neu. Einstellungen bleiben erhalten; schlägt es fehl, läuft die alte Firmware weiter. Die -full.bin wird abgelehnt. Ab v2.25 zeigt die Seite oben den Gerätenamen und den passenden Dateinamen (z. B. `Smart-Klokje-v…-ESP32-2424S012-app.bin`) und fragt nach, wenn die gewählte Datei nicht zum Gerät passt.
 - **Touch justieren** unter `/touch`: Schwellen für Wischen und Tippen sowie die Loslass-Verzögerung (überbrückt Aussetzer des Touch-Chips) per Schieberegler, mit Live-Anzeige der letzten Gesten
 - **Hostname** unter `/wifi` frei wählbar. Standard ist `SmartKlokje-XXXX`, wobei XXXX die letzten 4 Stellen der MAC-Adresse sind (steht auf der Statusseite und im Router). Erreichbar unter `http://<name>.local`
+- Der Browser-Tab zeigt ab v2.25 den Hostnamen der Uhr (z. B. „SmartKlokje-1A2B · Smart-Klokje“), so lassen sich mehrere Uhren auseinanderhalten
 - Webseite im eigenen Layout (helles/dunkles Schema nach Systemeinstellung), komplett eingebettet, lädt nichts aus dem Internet
 - Firmware-Version auf Statusseite und in der Fußzeile jeder Webseite
 - Gleitender Sekundenzeiger, flackerfrei über einen Bildpuffer
