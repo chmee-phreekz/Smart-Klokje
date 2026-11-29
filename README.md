@@ -1,13 +1,13 @@
-# Smart-Klokje v2.14
+# Smart-Klokje v2.15
 
-**Aktuelle Version: v2.14** · Baustufe 2: 6 Designs, Swipe-Buttons, OTA-Update · jetzt für mehrere Geräte
+**Aktuelle Version: v2.15** · Baustufe 2: 6 Designs, Swipe-Buttons, OTA-Update · jetzt für mehrere Geräte
 
 Firmware „Smart-Klokje“ (früher RundUhr) für runde ESP32-Touchdisplays. Eine gemeinsame Codebasis, je Gerät ein eigenes Build; **alle Geräte tragen dieselbe Versionsnummer**.
 
 | Gerät | Chip | Display | PlatformIO-Environment | Firmware-Dateien |
 |---|---|---|---|---|
-| [ESP32-2424S012C-I](#gerät-1-esp32-2424s012c-i-128-240240) | ESP32-C3 | 1,28" rund, 240×240, GC9A01 | `esp32-2424s012` | `Smart-Klokje-v2.14-ESP32-2424S012-…` |
-| [Waveshare ESP32-S3-Touch-LCD-1.85C](#gerät-2-waveshare-esp32-s3-touch-lcd-185c-185-360360) | ESP32-S3 | 1,85" rund, 360×360, ST77916 | `ws-s3-touch-lcd-185c` | `Smart-Klokje-v2.14-ESP32-S3-Touch-LCD-1.85C-…` |
+| [ESP32-2424S012C-I](#gerät-1-esp32-2424s012c-i-128-240240) | ESP32-C3 | 1,28" rund, 240×240, GC9A01 | `esp32-2424s012` | `Smart-Klokje-v2.15-ESP32-2424S012-…` |
+| [Waveshare ESP32-S3-Touch-LCD-1.85C](#gerät-2-waveshare-esp32-s3-touch-lcd-185c-185-360360) | ESP32-S3 | 1,85" rund, 360×360, ST77916 | `ws-s3-touch-lcd-185c` | `Smart-Klokje-v2.15-ESP32-S3-Touch-LCD-1.85C-…` |
 
 ![Vorschau (PC-Simulation der Zeichenroutinen)](docs/vorschau-v2.png)
 
@@ -16,10 +16,10 @@ Firmware „Smart-Klokje“ (früher RundUhr) für runde ESP32-Touchdisplays. Ei
 | | |
 |---|---|
 | Projekt | Smart-Klokje: WLAN-Uhr mit rundem Touchdisplay, 6 Zifferblättern und 8 frei belegbaren URL-Buttons |
-| Stand | Baustufe 2, Firmware v2.14 (siehe `RundUhr/version.h`), gleiche Version für alle Geräte |
+| Stand | Baustufe 2, Firmware v2.15 (siehe `RundUhr/version.h`), gleiche Version für alle Geräte |
 | Geräte | ESP32-2424S012C-I (1,28", 240×240) und Waveshare ESP32-S3-Touch-LCD-1.85C (1,85", 360×360) |
 | Firmware | Arduino-Framework, gebaut mit PlatformIO (`espressif32@6.9.0` = Arduino-ESP32 2.0.17) |
-| Speicherbedarf | ESP32-2424S012: ca. 1,16 MB Flash (89 % der App-Partition), ca. 45 KB RAM statisch + 115 KB Bildpuffer · ESP32-S3-1.85C: ca. 1,13 MB Flash (17 %), Bildpuffer 253 KB im PSRAM |
+| Speicherbedarf | ESP32-2424S012: ca. 1,16 MB Flash (89 % der App-Partition), ca. 45 KB RAM statisch + 115 KB Bildpuffer · ESP32-S3-1.85C: ca. 1,15 MB Flash (18 %), Bildpuffer 253 KB im PSRAM |
 | Bedienung | Touch (Tippen, Halten, Wischen) und Webseite im Heimnetz |
 
 Alle Zifferblätter, Button-Seiten und Meldungen sind für 240×240 entworfen und werden auf größeren Displays maßstäblich umgerechnet (bei 360×360 Faktor 1,5, mit größeren Schriften statt hochgezogener Pixel). So sieht es auf dem 1,85"-Display aus:
@@ -99,11 +99,13 @@ Von der Firmware genutzt werden Display, Touch, Hintergrundbeleuchtung und IO-Ex
 | Typ | 1,85" IPS-LCD, rund |
 | Auflösung | 360 × 360 Pixel |
 | Farben | 65 K genutzt (RGB565, 16 Bit), Panel kann 262 K |
-| Controller | ST77916, QSPI (4 Datenleitungen, 80 MHz) |
+| Controller | ST77916, QSPI (4 Datenleitungen, 40 MHz) |
 | Hintergrundbeleuchtung | per PWM dimmbar (GPIO 5) |
 | Reset | über IO-Expander (EXIO2) |
 
-Waveshare liefert das Board mit zwei Panel-Varianten aus. Die Firmware liest beim Start die Kennung des Displays (Register `0x04`) und wählt wie Waveshares Demo die passende Init-Sequenz; die serielle Ausgabe zeigt sie an (`[Display] ST77916 Kennung … -> Init A/B`).
+Waveshare liefert das Board mit zwei Panel-Varianten aus. Die Firmware liest beim Start die Kennung des Displays (Register `0x04`) und wählt wie Waveshares Demo die passende Init-Sequenz; die serielle Ausgabe zeigt sie an (`[Display] ST77916 Kennung …, Init A/B`).
+
+Beim Start erscheinen kurz drei Farbbalken (rot, grün, blau), direkt ins Display geschrieben. Bleibt das Display dunkel, zeigt die Webseite (Statusseite bzw. Einrichtungsseite im Setup-Modus) unter „Hardware“, woran es liegt: Display-Kennung, Bildpuffer, PSRAM, IO-Expander und Touch.
 
 ### Touch
 | Merkmal | Wert |
@@ -133,11 +135,12 @@ Die Pins stehen in `RundUhr/board_ws_s3_185c.cpp`, Quelle sind Waveshares Arduin
 | Library | Version | Wofür |
 |---|---|---|
 | [LovyanGFX](https://github.com/lovyan03/LovyanGFX) | ab 1.2.0 (gebaut mit 1.3.0) | Bildpuffer (Sprite), Schriften (FreeSans, 7-Segment), Kreise, Bögen und Zeiger mit Kantenglättung; beim ESP32-2424S012 außerdem Display- (GC9A01) und Touchtreiber (CST816S) |
+| [GFX Library for Arduino](https://github.com/moononournation/Arduino_GFX) | 1.4.9 (nur ESP32-S3-1.85C) | QSPI-Ansteuerung des ST77916 (`Arduino_ESP32QSPI`) |
 | Arduino-ESP32 | 2.0.x (über `espressif32@6.9.0`) | Board-Unterstützung, bringt die übrigen Bibliotheken mit |
 
-Aus Arduino-ESP32 werden außerdem genutzt, ohne extra Installation: `WiFi`, `WebServer`, `DNSServer` (Captive Portal), `ESPmDNS` (`<hostname>.local`), `Preferences` (Einstellungen im Flash), `HTTPClient` und `WiFiClientSecure` (Button-URLs per HTTP/HTTPS), beim ESP32-S3-1.85C zusätzlich `Wire` (I²C) und der SPI-Treiber von ESP-IDF (QSPI-Display, eigener schlanker ST77916-Treiber in `board_ws_s3_185c.cpp`).
+Aus Arduino-ESP32 werden außerdem genutzt, ohne extra Installation: `WiFi`, `WebServer`, `DNSServer` (Captive Portal), `ESPmDNS` (`<hostname>.local`), `Preferences` (Einstellungen im Flash), `HTTPClient` und `WiFiClientSecure` (Button-URLs per HTTP/HTTPS), beim ESP32-S3-1.85C zusätzlich `Wire` (I²C) und der SPI-Treiber von ESP-IDF (Lesen der Display-Kennung).
 
-Mit PlatformIO werden alle Libraries über `platformio.ini` automatisch geladen. In der Arduino IDE muss nur LovyanGFX über den Bibliotheksverwalter installiert werden.
+Mit PlatformIO werden alle Libraries über `platformio.ini` automatisch geladen. In der Arduino IDE LovyanGFX und für das ESP32-S3-1.85C zusätzlich **GFX Library for Arduino** über den Bibliotheksverwalter installieren.
 
 ## Funktionen
 - 6 Zifferblatt-Designs, wählbar unter `http://SmartKlokje-XXXX.local/design` über Vorschaubilder, die die Uhr selbst in den eingestellten Farben zeichnet:
@@ -194,7 +197,7 @@ Liegt in `firmware/`, je Gerät eine eigene Datei mit Gerätenamen (siehe `firmw
 | `RundUhr.ino` | Ablauf, Touch (Tippen, Halten, Wischen), Seitenwechsel |
 | `board.h` | Geräteneutrale Schnittstelle (Bildpuffer, Anzeige, Touch, Drehung, Helligkeit) und Auswahl des Geräts |
 | `board_2424s012.*` | ESP32-2424S012C-I: Pins, Display GC9A01 und Touch CST816S über LovyanGFX |
-| `board_ws_s3_185c.cpp` | Waveshare ESP32-S3-Touch-LCD-1.85C: QSPI-Treiber ST77916, Touch CST816, IO-Expander TCA9554, Pins |
+| `board_ws_s3_185c.cpp` | Waveshare ESP32-S3-Touch-LCD-1.85C: ST77916 über QSPI (Arduino_GFX-Bus), Touch CST816, IO-Expander TCA9554, Pins, Diagnose |
 | `clock_face.*` | Zeichnet die 6 Designs und die beiden Button-Seiten in jeder Displaygröße, Trefferprüfung |
 | `button_action.*` | Sendet die URL eines Buttons (HTTP/HTTPS, GET/POST) |
 | `settings.*` | Speichert WLAN, Farben (`Theme`), Design und Buttons im Flash |

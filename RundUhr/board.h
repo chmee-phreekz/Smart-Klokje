@@ -44,4 +44,7 @@ bool getTouch(int32_t *x, int32_t *y);
 LGFX_Sprite *canvas();
 void present();
 
+// Kurzer Diagnosetext für die Statusseite (z. B. Display-Kennung, Puffer, Touch)
+String info();
+
 }  // namespace board
