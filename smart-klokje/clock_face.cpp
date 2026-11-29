@@ -148,9 +148,59 @@ static void rectSector(LGFX_Sprite &g, float a0, float a1, float inset, uint32_t
 }
 
 // Kantengeglättete Ziffern (Inter) für das Kachel-Design, Größe passend zum Gerät
-static lgfx::VLWfont   g_digits;
-static lgfx::PointerWrapper g_digitsData;
-static bool g_digitsOk = false;
+// Eigenes Zeichnen statt LovyanGFX-VLWfont: dessen drawChar legt jede Glyphe per alloca
+// auf den Stack (bei 100 px fast 5 KB) und brachte so den Stack zum Überlaufen (v2.21).
+// Hier wird direkt aus dem Flash gelesen und Pixel für Pixel überblendet, ohne Puffer.
+static inline int32_t be32(const uint8_t *p) {
+  return (int32_t)(((uint32_t)p[0] << 24) | ((uint32_t)p[1] << 16) | ((uint32_t)p[2] << 8) | p[3]);
+}
+struct DigitGlyph { const uint8_t *bmp; int h, w, adv, dy, dx; };
+static bool digitGlyph(char ch, DigitGlyph &g) {
+  int n = be32(FONT_DIGITS);
+  const uint8_t *bmp = FONT_DIGITS + 24 + n * 28;
+  for (int i = 0; i < n; i++) {
+    const uint8_t *e = FONT_DIGITS + 24 + i * 28;
+    int h = be32(e + 4), w = be32(e + 8);
+    if (be32(e) == (uint8_t)ch) {
+      g = {bmp, h, w, be32(e + 12), be32(e + 16), be32(e + 20)};
+      return true;
+    }
+    bmp += w * h;
+  }
+  return false;
+}
+static int digitsWidth(const char *s) {
+  int w = 0;
+  DigitGlyph g;
+  for (; *s; s++) if (digitGlyph(*s, g)) w += g.adv;
+  return w;
+}
+static int digitsCapHeight() {
+  DigitGlyph g;
+  return digitGlyph('0', g) ? g.dy : 0;
+}
+// Zeichenkette ab x, Grundlinie bei base; liefert die neue x-Position
+static int drawDigits(LGFX_Sprite &gfx, const char *s, int x, int base, uint32_t color) {
+  DigitGlyph g;
+  const int W = gfx.width(), H = gfx.height();
+  for (; *s; s++) {
+    if (!digitGlyph(*s, g)) continue;
+    int x0 = x + g.dx, y0 = base - g.dy;
+    for (int yy = 0; yy < g.h; yy++) {
+      int py = y0 + yy;
+      if (py < 0 || py >= H) continue;
+      const uint8_t *row = g.bmp + yy * g.w;
+      for (int xx = 0; xx < g.w; xx++) {
+        uint8_t a = row[xx];
+        int px = x0 + xx;
+        if (a < 3 || px < 0 || px >= W) continue;
+        blendPixel(gfx, px, py, color, a / 255.0f);
+      }
+    }
+    x += g.adv;
+  }
+  return x;
+}
 static uint8_t g_style = STYLE_STANDARD;   // Stil der Button-Seiten (auch für hitTest)
 
 bool ClockFace::begin() {
@@ -160,10 +210,6 @@ bool ClockFace::begin() {
   CX = DW / 2;
   CY = DH / 2;
   S  = (DW < DH ? DW : DH) / 240.0f;
-  if (!g_digitsOk) {
-    g_digitsData.set(FONT_DIGITS, sizeof(FONT_DIGITS));
-    g_digitsOk = g_digits.loadFont(&g_digitsData);
-  }
   Serial.printf("[Display] %dx%d %s, Maßstab %.2f, Puffer: %s\n", DW, DH, RECT ? "eckig" : "rund", S,
                 _c ? (_c->getColorDepth() == 16 ? "16 Bit" : "8 Bit") : "keiner");
   return _c != nullptr;
@@ -1168,18 +1214,11 @@ void ClockFace::drawTiles(const tm &t, int ms, const String &info) {
   char hh[4], mm[4];
   snprintf(hh, sizeof(hh), "%02d", t.tm_hour);
   snprintf(mm, sizeof(mm), "%02d", t.tm_min);
-  if (g_digitsOk) g.setFont(&g_digits);
-  else            setFont(&fonts::FreeSansBold18pt7b);
-  g.setTextSize(1.0f);
-  int wh = g.textWidth(hh), wc = g.textWidth(":"), wm = g.textWidth(mm);
-  int x0 = CX - (wh + wc + wm) / 2, y = CY + s(2);
-  g.setTextDatum(textdatum_t::middle_left);
-  g.setTextColor(th.hourHand);
-  g.drawString(hh, x0, y);
-  g.setTextColor(mix(bg, th.ticks, 0.8f));
-  g.drawString(":", x0 + wh, y - s(3));
-  g.setTextColor(th.minuteHand);
-  g.drawString(mm, x0 + wh + wc, y);
+  int x = CX - (digitsWidth(hh) + digitsWidth(":") + digitsWidth(mm)) / 2;
+  int base = CY + s(2) + digitsCapHeight() / 2;
+  x = drawDigits(g, hh, x, base, th.hourHand);
+  x = drawDigits(g, ":", x, base - s(3), mix(bg, th.ticks, 0.8f));
+  drawDigits(g, mm, x, base, th.minuteHand);
 
   char ss[4];
   snprintf(ss, sizeof(ss), "%02d", t.tm_sec);
