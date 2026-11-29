@@ -42,13 +42,15 @@ public:
   // Button-Seiten. pressed = gedrückter Button (-1 = keiner),
   // status/statusColor = Rückmeldung in der Mitte (leer = Uhrzeit).
   // left = true: runde Buttons N/O/S/W (Index 0..3), sonst Viertel (Index 4..7).
+  // Eckige Displays: beide Seiten als Tortenstücke bis in die Ecken; links um 45° gedreht
+  // (Dreiecke oben/rechts/unten/links, oben = 10:30 bis 1:30), rechts Viertel ab 12 Uhr.
   void drawButtons(bool left, const ButtonView *buttons, int pressed, const tm &t,
                    const String &status, uint32_t statusColor);
 
   // Liefert den Button-Index (0..7) unter (x, y) oder -1.
   static int hitTest(bool left, int x, int y);
   // Fader-Wert 0..1 für eine Fingerposition: runde Buttons von unten nach oben,
-  // Viertel im Uhrzeigersinn entlang des Bogens.
+  // Viertel (und auf eckigen Displays alle Tortenstücke) im Uhrzeigersinn.
   static float faderValue(bool left, int idx, int x, int y);
 
   // Vollbild-Meldung (z. B. "Verbinde mit WLAN …", Setup-Hinweise).
@@ -61,6 +63,8 @@ private:
   void hand(float angleDeg, float len, float tail, float wBase, float wTip, uint32_t color);
   void fitText(const String &s, int x, int y, int maxW, const lgfx::IFont *font, uint32_t color);
   void infoLine(const String &info, int y);
+  void band(float rOut, float rIn, uint32_t color);
+  void bandProgress(float rOut, float rIn, float deg, uint32_t color);
 
   void drawClassic(const tm &t, int ms, const String &info);
   void drawModern(const tm &t, int ms, const String &info);

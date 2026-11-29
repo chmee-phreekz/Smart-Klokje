@@ -35,6 +35,13 @@
   #define BOARD_FW_TAG "ESP32-2424S012"
 #endif
 
+// Form des Displays: 1 = eckig (Zifferblatt und Buttons folgen dem Rechteck), 0 = rund
+#if defined(BOARD_ESP32_4848S040C)
+  #define BOARD_RECT 1
+#else
+  #define BOARD_RECT 0
+#endif
+
 namespace board {
 
 extern const char *const NAME;      // Gerätename für Webseite und serielle Ausgabe

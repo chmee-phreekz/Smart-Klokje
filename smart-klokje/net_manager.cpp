@@ -5,6 +5,12 @@
 #include "ha_client.h"
 #include "version.h"
 #include "board.h"
+
+#if BOARD_RECT
+  #define BOARD_RECT_SEL(rect, round) rect
+#else
+  #define BOARD_RECT_SEL(rect, round) round
+#endif
 #include <Update.h>
 #include <esp_ota_ops.h>
 
@@ -375,7 +381,7 @@ void NetManager::handleDesignForm() {
   for (uint8_t d = 0; d < DESIGN_COUNT; d++) {
     b += "<label class=th><input type=radio name=design value=" + String(d) +
          (d == _s.design ? " checked" : "") + " onchange=\"document.getElementById('df').submit()\">"
-         "<img loading=lazy alt=\"\" src=\"/thumb?d=" + String(d) + "&v=" + v + "\">" + designName(d) + "</label>";
+         "<img loading=lazy alt=\"\"" BOARD_RECT_SEL(" style=\"border-radius:14px\"", "") " src=\"/thumb?d=" + String(d) + "&v=" + v + "\">" + designName(d) + "</label>";
   }
   b += "</div>";
   b += "</div><div class=box><h2>Drehung</h2><select name=rot>";
@@ -428,8 +434,13 @@ void NetManager::handleDesignSave() {
 void NetManager::handleButtonsForm() {
   if (captiveRedirect()) return;
   String b;
+#if BOARD_RECT
+  b += "<h1>Buttons</h1><p><small>Auf der Uhr nach rechts wischen: linke Seite mit "
+       "4 Dreiecken (oben, rechts, unten, links). Nach links wischen: rechte Seite mit 4 Vierteln. "
+#else
   b += "<h1>Buttons</h1><p><small>Auf der Uhr nach rechts wischen: linke Seite mit "
        "4 runden Buttons. Nach links wischen: rechte Seite mit 4 Vierteln. "
+#endif
        "Ein Button ruft entweder eine URL auf oder spricht Home Assistant an. "
        "Unbelegte Buttons erscheinen blass.</small></p>";
 
@@ -453,7 +464,7 @@ void NetManager::handleButtonsForm() {
   for (int i = 0; i < BUTTON_COUNT; i++) {
     const ButtonCfg &c = _s.buttons[i];
     String n = String(i);
-    if (i == 0) b += "<h2>Linke Seite (rund)</h2>";
+    if (i == 0) b += BOARD_RECT ? "<h2>Linke Seite (Dreiecke)</h2>" : "<h2>Linke Seite (rund)</h2>";
     if (i == 4) b += "<h2>Rechte Seite (Viertel)</h2>";
     b += "<div class=\"box k" + String(c.kind) + " m" + String(c.haMode) + "\" id=b" + n +
          "><b><span class=sw style=\"background:" + hexColor(c.color) + "\"></span>Taste " +
@@ -496,7 +507,9 @@ void NetManager::handleButtonsForm() {
        "ein Event (z. B. <code>klokje_taste</code>) die Daten und, falls eingetragen, die entity_id.<br><br>"
        "<b>Home Assistant: Fader</b> stellt einen Wert ein: Helligkeit (light), Position (cover, valve), "
        "Geschwindigkeit (fan), Lautstärke (media_player), Solltemperatur (climate) oder den Wert von "
-       "input_number/number. Auf der Uhr: runder Button von unten nach oben, Viertel im Uhrzeigersinn ziehen; "
+       "input_number/number. Auf der Uhr: "
+       BOARD_RECT_SEL("im Uhrzeigersinn über das Tortenstück ziehen; ",
+                      "runder Button von unten nach oben, Viertel im Uhrzeigersinn ziehen; ")
        "gesendet wird beim Loslassen. Wer auf einem Fader beginnt, wechselt dabei nicht die Seite.</small></div>";
   b += "<button type=submit>Speichern</button></form>";
   b += "<script>function q(u,el){const o=el.textContent;el.textContent='…';fetch(u).then(r=>r.text())"
