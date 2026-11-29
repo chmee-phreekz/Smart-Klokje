@@ -12,6 +12,12 @@ Gebaut mit `pio run` (espressif32@6.9.0). Ab v2.14 gibt es je Gerät eigene Date
 
 | Datei | Inhalt | Flash-Adresse |
 |---|---|---|
+| `Smart-Klokje-v2.25-ESP32-2424S012-full.bin` | v2.25 für ESP32-2424S012 (Update-Seite zeigt Gerätenamen und passende Datei, Hostname im Seitentitel): komplett | `0x0` |
+| `Smart-Klokje-v2.25-ESP32-2424S012-app.bin` | v2.25 für ESP32-2424S012: nur die App | `0x10000` |
+| `Smart-Klokje-v2.25-ESP32-S3-Touch-LCD-1.85C-full.bin` | v2.25 für ESP32-S3-Touch-LCD-1.85C (Gerätename auf Update-Seite, Hostname im Seitentitel): komplett | `0x0` |
+| `Smart-Klokje-v2.25-ESP32-S3-Touch-LCD-1.85C-app.bin` | v2.25 für ESP32-S3-Touch-LCD-1.85C: nur die App | `0x10000` |
+| `Smart-Klokje-v2.25-ESP32-4848S040C-full.bin` | v2.25 für ESP32-4848S040C (Gerätename auf Update-Seite, Hostname im Seitentitel): komplett | `0x0` |
+| `Smart-Klokje-v2.25-ESP32-4848S040C-app.bin` | v2.25 für ESP32-4848S040C: nur die App | `0x10000` |
 | `Smart-Klokje-v2.24-ESP32-2424S012-full.bin` | v2.24 für ESP32-2424S012 (geglättete Schrift auch in allen Uhr-Designs, Datum und Meldungen; 7-Segment geglättet): komplett | `0x0` |
 | `Smart-Klokje-v2.24-ESP32-2424S012-app.bin` | v2.24 für ESP32-2424S012: nur die App | `0x10000` |
 | `Smart-Klokje-v2.24-ESP32-S3-Touch-LCD-1.85C-full.bin` | v2.24 für ESP32-S3-Touch-LCD-1.85C (geglättete Schrift überall): komplett | `0x0` |

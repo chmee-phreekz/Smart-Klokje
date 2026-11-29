@@ -35,7 +35,8 @@ static String htmlEscape(const String &in) {
 // ca. 3 KB. Farben als CSS-Variablen, helles Schema automatisch nach Systemeinstellung.
 static const char PAGE_HEAD[] PROGMEM = R"HTML(<!doctype html><html lang="de"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="color-scheme" content="dark light"><title>Smart-Klokje</title><style>
+<meta name="color-scheme" content="dark light"><title>)HTML";
+static const char PAGE_HEAD2[] PROGMEM = R"HTML( · Smart-Klokje</title><style>
 :root{--bg:#0f1115;--card:#1a1d23;--line:#2b3039;--tx:#e8eaed;--mut:#9aa0a6;--ac:#ff5a4e;--ac2:#ff8a65;--ok:#3ecf8e}
 @media(prefers-color-scheme:light){:root{--bg:#f3f4f6;--card:#fff;--line:#e2e5ea;--tx:#1d2127;--mut:#68707c}}
 *{box-sizing:border-box}body{font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--tx);margin:0}
@@ -73,8 +74,13 @@ static const char PAGE_TAIL[] PROGMEM =
     "</main><footer>Smart-Klokje v" FW_VERSION "</footer><script>for(const a of document.querySelectorAll('nav a'))"
     "if(a.pathname==location.pathname)a.className='on'</script></body></html>";
 
+// Hostname für den Seitentitel (ab v2.25), damit mehrere Uhren in Browser-Tabs unterscheidbar sind
+static const String *g_host = nullptr;
+
 static String page(const String &body) {
   String s = FPSTR(PAGE_HEAD);
+  s += g_host ? htmlEscape(*g_host) : String("Smart-Klokje");
+  s += FPSTR(PAGE_HEAD2);
   s += body;
   s += FPSTR(PAGE_TAIL);
   return s;
@@ -85,6 +91,7 @@ static String page(const String &body) {
 void NetManager::begin() {
   WiFi.persistent(false);   // Zugangsdaten verwalten wir selbst (Preferences)
   WiFi.setHostname(_s.hostname.c_str());
+  g_host = &_s.hostname;
   registerRoutes();
 
   if (_s.wifiSsid.isEmpty()) {
@@ -680,9 +687,12 @@ void NetManager::handleUpdateForm() {
   if (captiveRedirect()) return;
   const esp_partition_t *run = esp_ota_get_running_partition();
   String b;
-  b += "<h1>Firmware-Update</h1><div class=box>Installiert: <b>v" FW_VERSION "</b><br>"
-       "Läuft aus Bereich: " + String(run ? run->label : "?") + "</div>";
-  b += "<div class=box><label for=f>Neue Firmware (<b>…-app.bin</b>, nicht die -full.bin)</label>"
+  b += "<h1>Firmware-Update</h1><div class=box><dl class=kv>"
+       "<dt>Gerät</dt><dd><b>" + htmlEscape(board::NAME) + "</b></dd>"
+       "<dt>Installiert</dt><dd>v" FW_VERSION "</dd>"
+       "<dt>Bereich</dt><dd>" + String(run ? run->label : "?") + "</dd></dl></div>";
+  b += "<div class=box><label for=f>Neue Firmware für dieses Gerät: <b>Smart-Klokje-v…-" BOARD_FW_TAG "-app.bin</b> "
+       "(nicht die -full.bin)</label>"
        "<input id=f type=file accept=.bin><button id=go type=button onclick=up()>Hochladen &amp; installieren</button>"
        "<p id=st></p></div>";
   b += "<p><small>Die Uhr startet danach neu. WLAN, Farben, Buttons und Zeitzone bleiben erhalten. "
@@ -690,6 +700,7 @@ void NetManager::handleUpdateForm() {
   b += "<script>function up(){var f=document.getElementById('f').files[0],st=document.getElementById('st');"
        "if(!f){st.textContent='Bitte zuerst eine Datei wählen.';return}"
        "if(/full/i.test(f.name)&&!confirm('Das sieht nach der -full.bin aus. Trotzdem senden?'))return;"
+       "if(f.name.indexOf('" BOARD_FW_TAG "-')<0&&!confirm('Der Dateiname enthält nicht " BOARD_FW_TAG ". Trotzdem senden?'))return;"
        "document.getElementById('go').disabled=true;var fd=new FormData();fd.append('fw',f,f.name);"
        "var x=new XMLHttpRequest();x.open('POST','/update?size='+f.size);"
        "x.upload.onprogress=function(e){if(e.lengthComputable)st.textContent='Übertrage … '+Math.round(e.loaded*100/e.total)+' %'};"
