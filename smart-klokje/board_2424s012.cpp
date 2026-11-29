@@ -6,7 +6,7 @@
 namespace board {
 
 const char *const NAME   = "ESP32-2424S012C-I (ESP32-C3, 1,28\" 240x240)";
-const char *const FW_TAG = "ESP32-2424S012";
+const char *const FW_TAG = BOARD_FW_TAG;
 
 static LGFX        lcd;
 static LGFX_Sprite spr(&lcd);

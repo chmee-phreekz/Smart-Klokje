@@ -3,6 +3,7 @@
   Geräte (Auswahl über board.h / platformio.ini):
     - ESP32-2424S012C-I (ESP32-C3, 1,28" rundes GC9A01-Display 240x240, CST816S-Touch)
     - Waveshare ESP32-S3-Touch-LCD-1.85C (ESP32-S3, 1,85" rundes ST77916-Display 360x360, CST816-Touch)
+    - Sunton/Guition ESP32-4848S040C (ESP32-S3, 4,0" quadratisches ST7701S-Display 480x480, GT911-Touch)
 
   - Zeit per NTP, Zeitzone über die Webseite wählbar (Standard Europa/Berlin)
   - WLAN-Zugangsdaten werden dauerhaft gespeichert (Preferences/NVS)

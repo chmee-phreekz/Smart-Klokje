@@ -6,11 +6,18 @@ Gebaut mit `pio run` (espressif32@6.9.0). Ab v2.14 gibt es je Gerät eigene Date
 |---|---|---|---|
 | ESP32-2424S012C-I (1,28", 240×240) | ESP32-C3, 4 MB Flash | `ESP32-2424S012` | `esp32-2424s012` |
 | Waveshare ESP32-S3-Touch-LCD-1.85C (1,85", 360×360) | ESP32-S3, 16 MB Flash | `ESP32-S3-Touch-LCD-1.85C` | `ws-s3-touch-lcd-185c` |
+| Sunton/Guition ESP32-4848S040C (4,0", 480×480) | ESP32-S3, 16 MB Flash | `ESP32-4848S040C` | `esp32-4848s040c` |
 
 Ältere Dateien ohne Gerätenamen (bis v2.13) sind für den ESP32-2424S012C-I.
 
 | Datei | Inhalt | Flash-Adresse |
 |---|---|---|
+| `Smart-Klokje-v2.17-ESP32-2424S012-full.bin` | v2.17 für ESP32-2424S012C-I (Gerätekennung für OTA): komplett | `0x0` |
+| `Smart-Klokje-v2.17-ESP32-2424S012-app.bin` | v2.17 für ESP32-2424S012C-I: nur die App | `0x10000` |
+| `Smart-Klokje-v2.17-ESP32-S3-Touch-LCD-1.85C-full.bin` | v2.17 für ESP32-S3-Touch-LCD-1.85C: komplett | `0x0` |
+| `Smart-Klokje-v2.17-ESP32-S3-Touch-LCD-1.85C-app.bin` | v2.17 für ESP32-S3-Touch-LCD-1.85C: nur die App | `0x10000` |
+| `Smart-Klokje-v2.17-ESP32-4848S040C-full.bin` | v2.17 für ESP32-4848S040C (neu, ungetestet): komplett | `0x0` |
+| `Smart-Klokje-v2.17-ESP32-4848S040C-app.bin` | v2.17 für ESP32-4848S040C: nur die App | `0x10000` |
 | `Smart-Klokje-v2.16-ESP32-2424S012-full.bin` | v2.16 für ESP32-2424S012C-I (Quellordner heißt jetzt `smart-klokje/`): komplett | `0x0` |
 | `Smart-Klokje-v2.16-ESP32-2424S012-app.bin` | v2.16 für ESP32-2424S012C-I: nur die App | `0x10000` |
 | `Smart-Klokje-v2.16-ESP32-S3-Touch-LCD-1.85C-full.bin` | v2.16 für ESP32-S3-Touch-LCD-1.85C: komplett | `0x0` |
@@ -36,16 +43,17 @@ Gebaut mit `pio run` (espressif32@6.9.0). Ab v2.14 gibt es je Gerät eigene Date
 | `RundUhr-v1-full.bin` | v1 (nur analoge Uhr), komplett | `0x0` |
 | `RundUhr-v1-app.bin` | v1, nur die App | `0x10000` |
 
-Von älteren Versionen auf v2.16 reicht das App-Image: WLAN-Daten und Farben bleiben erhalten.
+Von älteren Versionen auf v2.17 reicht das App-Image: WLAN-Daten und Farben bleiben erhalten.
 
-    esptool.py --chip esp32c3 write_flash 0x10000 Smart-Klokje-v2.16-ESP32-2424S012-app.bin
+    esptool.py --chip esp32c3 write_flash 0x10000 Smart-Klokje-v2.17-ESP32-2424S012-app.bin
 
 Komplett flashen (z. B. bei neuem Board):
 
-    esptool.py --chip esp32c3 write_flash 0x0 Smart-Klokje-v2.16-ESP32-2424S012-full.bin
-    esptool.py --chip esp32s3 write_flash 0x0 Smart-Klokje-v2.16-ESP32-S3-Touch-LCD-1.85C-full.bin
+    esptool.py --chip esp32c3 write_flash 0x0 Smart-Klokje-v2.17-ESP32-2424S012-full.bin
+    esptool.py --chip esp32s3 write_flash 0x0 Smart-Klokje-v2.17-ESP32-S3-Touch-LCD-1.85C-full.bin
+    esptool.py --chip esp32s3 write_flash 0x0 Smart-Klokje-v2.17-ESP32-4848S040C-full.bin
 
-Das Waveshare-Board beim ersten Mal immer mit der **-full.bin** flashen (andere Partitionstabelle als die Werks-Firmware). Die Update-Seite der Uhr lehnt Dateien für ein anderes Gerät ab.
+Das Waveshare-Board und das ESP32-4848S040C beim ersten Mal immer mit der **-full.bin** flashen (andere Partitionstabelle als die Werks-Firmware). Die Update-Seite der Uhr lehnt Dateien für ein anderes Gerät ab; zwischen den beiden ESP32-S3-Geräten gelingt das erst mit Dateien ab v2.17, die eine Gerätekennung tragen.
 
 **Ab v2.12 geht es auch ohne Kabel** (in v2.10 und v2.11 lehnt die Update-Seite wegen eines Fehlers jede Datei ab, dort einmal per USB/Web-Flasher auf v2.12 gehen): `http://SmartKlokje-XXXX.local/update` öffnen und die `…-app.bin` hochladen.
 
