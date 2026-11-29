@@ -1,13 +1,13 @@
-# Smart-Klokje v2.15
+# Smart-Klokje v2.16
 
-**Aktuelle Version: v2.15** · Baustufe 2: 6 Designs, Swipe-Buttons, OTA-Update · jetzt für mehrere Geräte
+**Aktuelle Version: v2.16** · Baustufe 2: 6 Designs, Swipe-Buttons, OTA-Update · jetzt für mehrere Geräte
 
 Firmware „Smart-Klokje“ (früher RundUhr) für runde ESP32-Touchdisplays. Eine gemeinsame Codebasis, je Gerät ein eigenes Build; **alle Geräte tragen dieselbe Versionsnummer**.
 
 | Gerät | Chip | Display | PlatformIO-Environment | Firmware-Dateien |
 |---|---|---|---|---|
-| [ESP32-2424S012C-I](#gerät-1-esp32-2424s012c-i-128-240240) | ESP32-C3 | 1,28" rund, 240×240, GC9A01 | `esp32-2424s012` | `Smart-Klokje-v2.15-ESP32-2424S012-…` |
-| [Waveshare ESP32-S3-Touch-LCD-1.85C](#gerät-2-waveshare-esp32-s3-touch-lcd-185c-185-360360) | ESP32-S3 | 1,85" rund, 360×360, ST77916 | `ws-s3-touch-lcd-185c` | `Smart-Klokje-v2.15-ESP32-S3-Touch-LCD-1.85C-…` |
+| [ESP32-2424S012C-I](#gerät-1-esp32-2424s012c-i-128-240240) | ESP32-C3 | 1,28" rund, 240×240, GC9A01 | `esp32-2424s012` | `Smart-Klokje-v2.16-ESP32-2424S012-…` |
+| [Waveshare ESP32-S3-Touch-LCD-1.85C](#gerät-2-waveshare-esp32-s3-touch-lcd-185c-185-360360) | ESP32-S3 | 1,85" rund, 360×360, ST77916 | `ws-s3-touch-lcd-185c` | `Smart-Klokje-v2.16-ESP32-S3-Touch-LCD-1.85C-…` |
 
 ![Vorschau (PC-Simulation der Zeichenroutinen)](docs/vorschau-v2.png)
 
@@ -16,7 +16,7 @@ Firmware „Smart-Klokje“ (früher RundUhr) für runde ESP32-Touchdisplays. Ei
 | | |
 |---|---|
 | Projekt | Smart-Klokje: WLAN-Uhr mit rundem Touchdisplay, 6 Zifferblättern und 8 frei belegbaren URL-Buttons |
-| Stand | Baustufe 2, Firmware v2.15 (siehe `RundUhr/version.h`), gleiche Version für alle Geräte |
+| Stand | Baustufe 2, Firmware v2.16 (siehe `smart-klokje/version.h`), gleiche Version für alle Geräte |
 | Geräte | ESP32-2424S012C-I (1,28", 240×240) und Waveshare ESP32-S3-Touch-LCD-1.85C (1,85", 360×360) |
 | Firmware | Arduino-Framework, gebaut mit PlatformIO (`espressif32@6.9.0` = Arduino-ESP32 2.0.17) |
 | Speicherbedarf | ESP32-2424S012: ca. 1,16 MB Flash (89 % der App-Partition), ca. 45 KB RAM statisch + 115 KB Bildpuffer · ESP32-S3-1.85C: ca. 1,15 MB Flash (18 %), Bildpuffer 253 KB im PSRAM |
@@ -28,7 +28,7 @@ Alle Zifferblätter, Button-Seiten und Meldungen sind für 240×240 entworfen un
 
 ## Gerät 1: ESP32-2424S012C-I (1,28", 240×240)
 
-Im Handel als „1,28 Zoll ESP32 IPS Rundes Display ESP32-2424S012C-I“. Environment `esp32-2424s012`, Code in `RundUhr/board_2424s012.*`.
+Im Handel als „1,28 Zoll ESP32 IPS Rundes Display ESP32-2424S012C-I“. Environment `esp32-2424s012`, Code in `smart-klokje/board_2424s012.*`.
 
 ### Board
 | Merkmal | Wert |
@@ -72,11 +72,11 @@ Im Handel als „1,28 Zoll ESP32 IPS Rundes Display ESP32-2424S012C-I“. Enviro
 | Touch INT | 0 |
 | Touch RST | 1 |
 
-Die Pins stehen in `RundUhr/board_2424s012.h`.
+Die Pins stehen in `smart-klokje/board_2424s012.h`.
 
 ## Gerät 2: Waveshare ESP32-S3-Touch-LCD-1.85C (1,85", 360×360)
 
-Rundes Gehäuse mit Display, Akkuanschluss, Lautsprecher und Mikrofon. Environment `ws-s3-touch-lcd-185c`, Code in `RundUhr/board_ws_s3_185c.cpp`. Doku des Herstellers: <https://docs.waveshare.com/ESP32-S3-Touch-LCD-1.85C>.
+Rundes Gehäuse mit Display, Akkuanschluss, Lautsprecher und Mikrofon. Environment `ws-s3-touch-lcd-185c`, Code in `smart-klokje/board_ws_s3_185c.cpp`. Doku des Herstellers: <https://docs.waveshare.com/ESP32-S3-Touch-LCD-1.85C>.
 
 ### Board
 | Merkmal | Wert |
@@ -128,7 +128,7 @@ Beim Start erscheinen kurz drei Farbbalken (rot, grün, blau), direkt ins Displa
 | Touch RST | EXIO1 (TCA9554) |
 | SD-Karte CS | EXIO3 (TCA9554) |
 
-Die Pins stehen in `RundUhr/board_ws_s3_185c.cpp`, Quelle sind Waveshares Arduino-Demo und Schaltplan.
+Die Pins stehen in `smart-klokje/board_ws_s3_185c.cpp`, Quelle sind Waveshares Arduino-Demo und Schaltplan.
 
 ## Benötigte Libraries
 
@@ -180,7 +180,7 @@ Projektordner in VS Code mit PlatformIO öffnen. `platformio.ini` enthält je Ge
 ### Arduino IDE
 1. Boardverwalter: **esp32 by Espressif** installieren.
 2. Bibliotheksverwalter: **LovyanGFX** installieren.
-3. `RundUhr/RundUhr.ino` öffnen (die übrigen Dateien im Ordner werden automatisch mitkompiliert).
+3. `smart-klokje/smart-klokje.ino` öffnen (die übrigen Dateien im Ordner werden automatisch mitkompiliert).
 4. Board wählen, das Gerät erkennt die Firmware am Chip:
    - ESP32-2424S012C-I: **ESP32C3 Dev Module**, **USB CDC On Boot: Enabled**
    - ESP32-S3-Touch-LCD-1.85C: **ESP32S3 Dev Module**, **USB CDC On Boot: Enabled**, **Flash Size: 16MB**, **PSRAM: OPI PSRAM**, **Partition Scheme: 16M Flash (3MB APP/9.9MB FATFS)**
@@ -194,7 +194,7 @@ Liegt in `firmware/`, je Gerät eine eigene Datei mit Gerätenamen (siehe `firmw
 ## Aufbau
 | Datei | Aufgabe |
 |---|---|
-| `RundUhr.ino` | Ablauf, Touch (Tippen, Halten, Wischen), Seitenwechsel |
+| `smart-klokje.ino` | Ablauf, Touch (Tippen, Halten, Wischen), Seitenwechsel |
 | `board.h` | Geräteneutrale Schnittstelle (Bildpuffer, Anzeige, Touch, Drehung, Helligkeit) und Auswahl des Geräts |
 | `board_2424s012.*` | ESP32-2424S012C-I: Pins, Display GC9A01 und Touch CST816S über LovyanGFX |
 | `board_ws_s3_185c.cpp` | Waveshare ESP32-S3-Touch-LCD-1.85C: ST77916 über QSPI (Arduino_GFX-Bus), Touch CST816, IO-Expander TCA9554, Pins, Diagnose |
@@ -204,16 +204,16 @@ Liegt in `firmware/`, je Gerät eine eigene Datei mit Gerätenamen (siehe `firmw
 | `net_manager.*` | WLAN, Setup-AP mit Captive Portal, Webserver mit allen Seiten |
 
 ## Versionsnummer
-Die Firmware-Version steht in `RundUhr/version.h` (`FW_VERSION`) und wird mit **jedem Pull Request um 1 erhöht** (2.10 → 2.11 → 2.12 …). Eine neue Baustufe bekommt eine neue Hauptversion (3.0). Alle Geräte tragen immer dieselbe Versionsnummer. Bei jedem Versionssprung werden mit angepasst: die Überschrift, die Zeile „Aktuelle Version“ und die Gerätetabelle oben in dieser README, die Zeile „Stand“ in den Eckdaten und die Firmware-Dateien in `firmware/` (je Gerät `Smart-Klokje-v<Version>-<Gerät>-app.bin` und `-full.bin`). Angezeigt wird die Version auf der Statusseite, in der Fußzeile jeder Webseite, beim WLAN-Verbindungsaufbau und nach kurzem Tippen auf dem Display und in der seriellen Ausgabe.
+Die Firmware-Version steht in `smart-klokje/version.h` (`FW_VERSION`) und wird mit **jedem Pull Request um 1 erhöht** (2.10 → 2.11 → 2.12 …). Eine neue Baustufe bekommt eine neue Hauptversion (3.0). Alle Geräte tragen immer dieselbe Versionsnummer. Bei jedem Versionssprung werden mit angepasst: die Überschrift, die Zeile „Aktuelle Version“ und die Gerätetabelle oben in dieser README, die Zeile „Stand“ in den Eckdaten und die Firmware-Dateien in `firmware/` (je Gerät `Smart-Klokje-v<Version>-<Gerät>-app.bin` und `-full.bin`). Angezeigt wird die Version auf der Statusseite, in der Fußzeile jeder Webseite, beim WLAN-Verbindungsaufbau und nach kurzem Tippen auf dem Display und in der seriellen Ausgabe.
 
 ## Neues Gerät ergänzen
-1. `RundUhr/board_<gerät>.cpp` anlegen, die Funktionen aus `board.h` umsetzen und den Inhalt mit `#ifdef BOARD_<GERÄT>` einklammern.
+1. `smart-klokje/board_<gerät>.cpp` anlegen, die Funktionen aus `board.h` umsetzen und den Inhalt mit `#ifdef BOARD_<GERÄT>` einklammern.
 2. In `board.h` das Build-Flag eintragen.
 3. In `platformio.ini` ein Environment mit `-D BOARD_<GERÄT>` anlegen.
 4. README um einen Geräte-Abschnitt ergänzen. Zifferblätter und Seiten skalieren automatisch mit der Displaygröße (rund, quadratisch).
 
 ## Hinweise
-- Der Quellordner heißt weiterhin `RundUhr/` (die Arduino IDE verlangt, dass Ordner und `.ino` gleich heißen); die gespeicherten Einstellungen von v1 bleiben beim Update erhalten.
+- Der Quellordner heißt seit v2.16 `smart-klokje/` (vorher `smart-klokje/`), der Sketch entsprechend `smart-klokje.ino`; die Arduino IDE verlangt, dass Ordner und `.ino` gleich heißen. Die gespeicherten Einstellungen bleiben beim Update erhalten.
 - Die Touch-Schwellen unter `/touch` gelten in Pixeln des 240er-Displays und werden beim 360er-Display automatisch um 1,5 vergrößert.
 - Steht die Anzeige gedreht, unter `http://SmartKlokje-XXXX.local/design` die Drehung einstellen.
 - Serielle Ausgabe (115200 Baud) zeigt WLAN-Status, IP und Fehler.
