@@ -558,11 +558,46 @@ void NetManager::handleUpdateForm() {
   _server.send(200, "text/html; charset=utf-8", page(b));
 }
 
+// Gerätekennung im Firmware-Image (ab v2.17). Beide S3-Geräte haben dieselbe Chip-Kennung,
+// deshalb sucht die Update-Seite zusätzlich nach diesem Text in der hochgeladenen Datei.
+extern "C" __attribute__((used)) const char SK_BOARD_MARK[] = "SK-BOARD:" BOARD_FW_TAG ";";
+static constexpr size_t MARK_PREFIX = 9;    // "SK-BOARD:"
+static constexpr size_t MARK_TAG_MAX = 32;
+
+// Durchsucht einen Block der Datei nach "SK-BOARD:<Kennung>;". Das Ende des vorigen Blocks
+// wird mitgeführt, damit eine Kennung auf der Blockgrenze nicht verloren geht.
+void NetManager::otaScan(const uint8_t *d, size_t n) {
+  static uint8_t buf[MARK_PREFIX + MARK_TAG_MAX + 1 + HTTP_UPLOAD_BUFLEN];
+  static size_t  tail = 0;
+  static constexpr size_t KEEP = MARK_PREFIX + MARK_TAG_MAX + 1;
+  if (n == 0) { tail = 0; return; }   // Aufruf mit n = 0: neuer Upload
+  if (!_otaTag.isEmpty()) return;
+  if (n > HTTP_UPLOAD_BUFLEN) n = HTTP_UPLOAD_BUFLEN;
+  memcpy(buf + tail, d, n);
+  size_t len = tail + n;
+  for (size_t i = 0; i + MARK_PREFIX < len; i++) {
+    if (buf[i] != 'S' || memcmp(buf + i, SK_BOARD_MARK, MARK_PREFIX) != 0) continue;
+    size_t j = i + MARK_PREFIX;
+    while (j < len && j - i - MARK_PREFIX < MARK_TAG_MAX && (isalnum(buf[j]) || buf[j] == '-' || buf[j] == '.')) j++;
+    if (j < len && buf[j] == ';' && j > i + MARK_PREFIX) {
+      char tag[MARK_TAG_MAX + 1];
+      memcpy(tag, buf + i + MARK_PREFIX, j - i - MARK_PREFIX);
+      tag[j - i - MARK_PREFIX] = 0;
+      _otaTag = tag;
+      return;
+    }
+  }
+  tail = len < KEEP ? len : KEEP;
+  memmove(buf, buf + len - tail, tail);
+}
+
 void NetManager::handleUpdateUpload() {
   HTTPUpload &up = _server.upload();
   switch (up.status) {
     case UPLOAD_FILE_START:
       _otaError = "";
+      _otaTag = "";
+      otaScan(nullptr, 0);
       _otaActive = true;
       _otaPercent = -1;
       _otaTotal = _server.hasArg("size") ? _server.arg("size").toInt() : 0;
@@ -599,6 +634,7 @@ void NetManager::handleUpdateUpload() {
           break;
         }
       }
+      otaScan(up.buf, up.currentSize);
       if (Update.write(up.buf, up.currentSize) != up.currentSize) {
         _otaError = Update.errorString();
         Update.abort();
@@ -611,8 +647,16 @@ void NetManager::handleUpdateUpload() {
       break;
 
     case UPLOAD_FILE_END:
+      // Datei trägt die Kennung eines anderen Geräts (z. B. ESP32-S3-1.85C-Datei auf dem 4848S040C)?
+      // Dateien vor v2.17 haben keine Kennung, dort bleibt es bei der Prüfung der Chip-Kennung.
+      if (_otaError.isEmpty() && !_otaTag.isEmpty() && _otaTag != board::FW_TAG) {
+        _otaError = "Diese Datei ist für " + _otaTag + ". Bitte die Datei mit " + board::FW_TAG +
+                    " im Namen verwenden.";
+        Update.abort();
+      }
       if (_otaError.isEmpty() && !Update.end(true)) _otaError = Update.errorString();
-      Serial.printf("[OTA] Ende: %u Bytes, %s\n", (unsigned)up.totalSize,
+      Serial.printf("[OTA] Ende: %u Bytes, Kennung %s, %s\n", (unsigned)up.totalSize,
+                    _otaTag.isEmpty() ? "keine" : _otaTag.c_str(),
                     _otaError.isEmpty() ? "OK" : _otaError.c_str());
       if (_otaError.length()) _otaActive = false;
       break;

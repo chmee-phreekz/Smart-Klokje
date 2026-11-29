@@ -1,13 +1,14 @@
-# Smart-Klokje v2.16
+# Smart-Klokje v2.17
 
-**Aktuelle Version: v2.16** · Baustufe 2: 6 Designs, Swipe-Buttons, OTA-Update · jetzt für mehrere Geräte
+**Aktuelle Version: v2.17** · Baustufe 2: 6 Designs, Swipe-Buttons, OTA-Update · jetzt für mehrere Geräte
 
-Firmware „Smart-Klokje“ (früher RundUhr) für runde ESP32-Touchdisplays. Eine gemeinsame Codebasis, je Gerät ein eigenes Build; **alle Geräte tragen dieselbe Versionsnummer**.
+Firmware „Smart-Klokje“ (früher RundUhr) für runde (und ab v2.17 auch quadratische) ESP32-Touchdisplays. Eine gemeinsame Codebasis, je Gerät ein eigenes Build; **alle Geräte tragen dieselbe Versionsnummer**.
 
 | Gerät | Chip | Display | PlatformIO-Environment | Firmware-Dateien |
 |---|---|---|---|---|
-| [ESP32-2424S012C-I](#gerät-1-esp32-2424s012c-i-128-240240) | ESP32-C3 | 1,28" rund, 240×240, GC9A01 | `esp32-2424s012` | `Smart-Klokje-v2.16-ESP32-2424S012-…` |
-| [Waveshare ESP32-S3-Touch-LCD-1.85C](#gerät-2-waveshare-esp32-s3-touch-lcd-185c-185-360360) | ESP32-S3 | 1,85" rund, 360×360, ST77916 | `ws-s3-touch-lcd-185c` | `Smart-Klokje-v2.16-ESP32-S3-Touch-LCD-1.85C-…` |
+| [ESP32-2424S012C-I](#gerät-1-esp32-2424s012c-i-128-240240) | ESP32-C3 | 1,28" rund, 240×240, GC9A01 | `esp32-2424s012` | `Smart-Klokje-v2.17-ESP32-2424S012-…` |
+| [Waveshare ESP32-S3-Touch-LCD-1.85C](#gerät-2-waveshare-esp32-s3-touch-lcd-185c-185-360360) | ESP32-S3 | 1,85" rund, 360×360, ST77916 | `ws-s3-touch-lcd-185c` | `Smart-Klokje-v2.17-ESP32-S3-Touch-LCD-1.85C-…` |
+| [Sunton/Guition ESP32-4848S040C](#gerät-3-sunton--guition-esp32-4848s040c-40-480480) | ESP32-S3 | 4,0" quadratisch, 480×480, ST7701S | `esp32-4848s040c` | `Smart-Klokje-v2.17-ESP32-4848S040C-…` |
 
 ![Vorschau (PC-Simulation der Zeichenroutinen)](docs/vorschau-v2.png)
 
@@ -16,15 +17,19 @@ Firmware „Smart-Klokje“ (früher RundUhr) für runde ESP32-Touchdisplays. Ei
 | | |
 |---|---|
 | Projekt | Smart-Klokje: WLAN-Uhr mit rundem Touchdisplay, 6 Zifferblättern und 8 frei belegbaren URL-Buttons |
-| Stand | Baustufe 2, Firmware v2.16 (siehe `smart-klokje/version.h`), gleiche Version für alle Geräte |
-| Geräte | ESP32-2424S012C-I (1,28", 240×240) und Waveshare ESP32-S3-Touch-LCD-1.85C (1,85", 360×360) |
+| Stand | Baustufe 2, Firmware v2.17 (siehe `smart-klokje/version.h`), gleiche Version für alle Geräte |
+| Geräte | ESP32-2424S012C-I (1,28", 240×240), Waveshare ESP32-S3-Touch-LCD-1.85C (1,85", 360×360) und Sunton/Guition ESP32-4848S040C (4,0", 480×480) |
 | Firmware | Arduino-Framework, gebaut mit PlatformIO (`espressif32@6.9.0` = Arduino-ESP32 2.0.17) |
-| Speicherbedarf | ESP32-2424S012: ca. 1,16 MB Flash (89 % der App-Partition), ca. 45 KB RAM statisch + 115 KB Bildpuffer · ESP32-S3-1.85C: ca. 1,15 MB Flash (18 %), Bildpuffer 253 KB im PSRAM |
+| Speicherbedarf | ESP32-2424S012: ca. 1,16 MB Flash (89 % der App-Partition), ca. 45 KB RAM statisch + 115 KB Bildpuffer · ESP32-S3-1.85C: ca. 1,15 MB Flash (18 %), Bildpuffer 253 KB im PSRAM · ESP32-4848S040C: ca. 1,15 MB Flash (18 %), Bildpuffer und Bildspeicher des Panels je 450 KB im PSRAM |
 | Bedienung | Touch (Tippen, Halten, Wischen) und Webseite im Heimnetz |
 
-Alle Zifferblätter, Button-Seiten und Meldungen sind für 240×240 entworfen und werden auf größeren Displays maßstäblich umgerechnet (bei 360×360 Faktor 1,5, mit größeren Schriften statt hochgezogener Pixel). So sieht es auf dem 1,85"-Display aus:
+Alle Zifferblätter, Button-Seiten und Meldungen sind für 240×240 entworfen und werden auf größeren Displays maßstäblich umgerechnet (bei 360×360 Faktor 1,5, bei 480×480 Faktor 2,0, mit größeren Schriften statt hochgezogener Pixel). So sieht es auf dem 1,85"-Display aus:
 
 ![Vorschau 360x360 (PC-Simulation der Zeichenroutinen)](bilder/vorschau-360x360.png)
+
+Auf dem quadratischen 4"-Display des ESP32-4848S040C füllt das runde Zifferblatt die Mitte (Durchmesser 480 Pixel), die Ecken tragen die Hintergrundfarbe des Designs:
+
+![Vorschau 480x480 (PC-Simulation der Zeichenroutinen)](bilder/vorschau-480x480.png)
 
 ## Gerät 1: ESP32-2424S012C-I (1,28", 240×240)
 
@@ -130,11 +135,64 @@ Beim Start erscheinen kurz drei Farbbalken (rot, grün, blau), direkt ins Displa
 
 Die Pins stehen in `smart-klokje/board_ws_s3_185c.cpp`, Quelle sind Waveshares Arduino-Demo und Schaltplan.
 
+## Gerät 3: Sunton / Guition ESP32-4848S040C (4,0", 480×480)
+
+Quadratisches 4"-Touchdisplay im Format einer 86er-Unterputzdose, auch mit 1 oder 3 Relais erhältlich. Environment `esp32-4848s040c`, Code in `smart-klokje/board_4848s040c.*`. Beschreibung des Boards: <https://lcdultrapro.com/boards/sunton-esp32-4848s040-4-0>.
+
+**Noch nicht auf echter Hardware getestet** (gebaut und am PC simuliert). Rückmeldungen zu Display und Touch bitte mit der Zeile „Hardware“ von der Statusseite.
+
+### Board
+| Merkmal | Wert |
+|---|---|
+| Modul | ESP32-S3-WROOM-1 (N16R8) |
+| Prozessor | ESP32-S3, 32-Bit Xtensa LX7, 2 Kerne, bis 240 MHz |
+| RAM | 512 KB SRAM + 8 MB PSRAM (Octal) |
+| Flash | 16 MB |
+| Funk | WLAN 802.11 b/g/n (2,4 GHz), Bluetooth LE 5.0 |
+| USB | USB-C über USB-Seriell-Wandler an UART0 (GPIO 43/44), daher ohne „USB CDC On Boot“ |
+| Abmessungen | 86 × 86 mm, ca. 25 mm tief |
+| Erweiterung | Stiftleiste H1 (GPIO 40, 2, 1, 44, 43), UART-Stecker P1 (GPIO 43/44), Micro-SD-Slot |
+| Varianten | ohne Relais oder mit 1 bzw. 3 Relais (GPIO 40 / 2 / 1) |
+
+Von der Firmware genutzt werden Display, Touch und Hintergrundbeleuchtung. Relais und SD-Karte sind (noch) nicht eingebunden.
+
+### Display
+| Merkmal | Wert |
+|---|---|
+| Typ | 4,0" IPS-LCD, quadratisch |
+| Auflösung | 480 × 480 Pixel |
+| Farben | 65 K (RGB565, 16 Bit) |
+| Controller | ST7701S, Pixel über 16-Bit-RGB-Parallelbus (DPI), Init-Befehle über 3-Draht-SPI |
+| Pixeltakt | 12 MHz (ca. 40 Bilder/s), H-Sync 10/8/50, V-Sync 10/8/20 (Front-Porch/Puls/Back-Porch) |
+| Hintergrundbeleuchtung | per PWM dimmbar (GPIO 38) |
+
+Das Panel liest sein Bild laufend aus einem Bildspeicher im PSRAM; die Uhr zeichnet in einen zweiten Puffer und kopiert ihn je Bild hinüber (flackerfrei). Die Ansteuerung kommt aus LovyanGFX (`Panel_ST7701_guition_esp32_4848S040` mit der passenden Init-Sequenz, `Bus_RGB`).
+
+### Touch
+| Merkmal | Wert |
+|---|---|
+| Typ | kapazitiv |
+| Controller | GT911, I²C-Adresse `0x5D` (oder `0x14`, wird automatisch probiert) |
+| INT / Reset | nicht angeschlossen |
+
+### Pinbelegung
+| Funktion | GPIO |
+|---|---|
+| RGB Rot R0–R4 | 11, 12, 13, 14, 0 |
+| RGB Grün G0–G5 | 8, 20, 3, 46, 9, 10 |
+| RGB Blau B0–B4 | 4, 5, 6, 7, 15 |
+| DE / VSYNC / HSYNC / PCLK | 18 / 17 / 16 / 21 |
+| SPI für Init: CS / SCK / MOSI | 39 / 48 / 47 |
+| LCD Backlight | 38 |
+| Touch SDA / SCL | 19 / 45 |
+
+Die Pins stehen in `smart-klokje/board_4848s040c.h`. Quelle ist die oben verlinkte Beschreibung; der Hersteller veröffentlicht kein offizielles Pinout, Board-Revisionen können abweichen.
+
 ## Benötigte Libraries
 
 | Library | Version | Wofür |
 |---|---|---|
-| [LovyanGFX](https://github.com/lovyan03/LovyanGFX) | ab 1.2.0 (gebaut mit 1.3.0) | Bildpuffer (Sprite), Schriften (FreeSans, 7-Segment), Kreise, Bögen und Zeiger mit Kantenglättung; beim ESP32-2424S012 außerdem Display- (GC9A01) und Touchtreiber (CST816S) |
+| [LovyanGFX](https://github.com/lovyan03/LovyanGFX) | ab 1.2.0 (gebaut mit 1.3.1) | Bildpuffer (Sprite), Schriften (FreeSans, 7-Segment), Kreise, Bögen und Zeiger mit Kantenglättung; beim ESP32-2424S012 außerdem Display- (GC9A01) und Touchtreiber (CST816S), beim ESP32-4848S040C RGB-Bus, ST7701S und Touchtreiber (GT911) |
 | [GFX Library for Arduino](https://github.com/moononournation/Arduino_GFX) | 1.4.9 (nur ESP32-S3-1.85C) | QSPI-Ansteuerung des ST77916 (`Arduino_ESP32QSPI`) |
 | Arduino-ESP32 | 2.0.x (über `espressif32@6.9.0`) | Board-Unterstützung, bringt die übrigen Bibliotheken mit |
 
@@ -175,21 +233,23 @@ Projektordner in VS Code mit PlatformIO öffnen. `platformio.ini` enthält je Ge
 
     pio run -e esp32-2424s012 -t upload          # ESP32-2424S012C-I
     pio run -e ws-s3-touch-lcd-185c -t upload    # Waveshare ESP32-S3-Touch-LCD-1.85C
-    pio run                                      # beide bauen
+    pio run -e esp32-4848s040c -t upload         # Sunton/Guition ESP32-4848S040C
+    pio run                                      # alle bauen
 
 ### Arduino IDE
 1. Boardverwalter: **esp32 by Espressif** installieren.
 2. Bibliotheksverwalter: **LovyanGFX** installieren.
 3. `smart-klokje/smart-klokje.ino` öffnen (die übrigen Dateien im Ordner werden automatisch mitkompiliert).
-4. Board wählen, das Gerät erkennt die Firmware am Chip:
+4. Board wählen, das Gerät erkennt die Firmware am Chip (Ausnahme ESP32-4848S040C, siehe unten):
    - ESP32-2424S012C-I: **ESP32C3 Dev Module**, **USB CDC On Boot: Enabled**
    - ESP32-S3-Touch-LCD-1.85C: **ESP32S3 Dev Module**, **USB CDC On Boot: Enabled**, **Flash Size: 16MB**, **PSRAM: OPI PSRAM**, **Partition Scheme: 16M Flash (3MB APP/9.9MB FATFS)**
+   - ESP32-4848S040C: wie das 1.85C, aber **USB CDC On Boot: Disabled**. Weil beide Geräte ESP32-S3 sind, vorher in `smart-klokje/board.h` die Zeile `// #define BOARD_ESP32_4848S040C` aktivieren (`//` entfernen).
 5. Port wählen, hochladen.
 
 Falls das Board nicht in den Upload-Modus geht: **Boot** gedrückt halten, kurz **Reset** drücken, Boot loslassen.
 
 ### Fertige Firmware
-Liegt in `firmware/`, je Gerät eine eigene Datei mit Gerätenamen (siehe `firmware/README.md`). Über WLAN (`/update`) nimmt die Uhr nur die `…-app.bin` für ihr eigenes Gerät an.
+Liegt in `firmware/`, je Gerät eine eigene Datei mit Gerätenamen (siehe `firmware/README.md`). Über WLAN (`/update`) nimmt die Uhr nur die `…-app.bin` für ihr eigenes Gerät an: geprüft werden die Chip-Kennung und ab v2.17 zusätzlich eine Gerätekennung in der Datei (`SK-BOARD:<Gerät>;`), weil das 1.85C und das 4848S040C beide ESP32-S3 sind.
 
 ## Aufbau
 | Datei | Aufgabe |
@@ -197,6 +257,7 @@ Liegt in `firmware/`, je Gerät eine eigene Datei mit Gerätenamen (siehe `firmw
 | `smart-klokje.ino` | Ablauf, Touch (Tippen, Halten, Wischen), Seitenwechsel |
 | `board.h` | Geräteneutrale Schnittstelle (Bildpuffer, Anzeige, Touch, Drehung, Helligkeit) und Auswahl des Geräts |
 | `board_2424s012.*` | ESP32-2424S012C-I: Pins, Display GC9A01 und Touch CST816S über LovyanGFX |
+| `board_4848s040c.*` | Sunton/Guition ESP32-4848S040C: Pins, ST7701S über RGB-Bus und Touch GT911 über LovyanGFX |
 | `board_ws_s3_185c.cpp` | Waveshare ESP32-S3-Touch-LCD-1.85C: ST77916 über QSPI (Arduino_GFX-Bus), Touch CST816, IO-Expander TCA9554, Pins, Diagnose |
 | `clock_face.*` | Zeichnet die 6 Designs und die beiden Button-Seiten in jeder Displaygröße, Trefferprüfung |
 | `button_action.*` | Sendet die URL eines Buttons (HTTP/HTTPS, GET/POST) |
@@ -213,8 +274,8 @@ Die Firmware-Version steht in `smart-klokje/version.h` (`FW_VERSION`) und wird m
 4. README um einen Geräte-Abschnitt ergänzen. Zifferblätter und Seiten skalieren automatisch mit der Displaygröße (rund, quadratisch).
 
 ## Hinweise
-- Der Quellordner heißt seit v2.16 `smart-klokje/` (vorher `smart-klokje/`), der Sketch entsprechend `smart-klokje.ino`; die Arduino IDE verlangt, dass Ordner und `.ino` gleich heißen. Die gespeicherten Einstellungen bleiben beim Update erhalten.
-- Die Touch-Schwellen unter `/touch` gelten in Pixeln des 240er-Displays und werden beim 360er-Display automatisch um 1,5 vergrößert.
+- Der Quellordner heißt seit v2.16 `smart-klokje/` (vorher `RundUhr/`), der Sketch entsprechend `smart-klokje.ino`; die Arduino IDE verlangt, dass Ordner und `.ino` gleich heißen. Die gespeicherten Einstellungen bleiben beim Update erhalten.
+- Die Touch-Schwellen unter `/touch` gelten in Pixeln des 240er-Displays und werden beim 360er-Display automatisch um 1,5, beim 480er-Display um 2 vergrößert.
 - Steht die Anzeige gedreht, unter `http://SmartKlokje-XXXX.local/design` die Drehung einstellen.
 - Serielle Ausgabe (115200 Baud) zeigt WLAN-Status, IP und Fehler.
 - Sind Wischrichtung oder Button-Treffer vertauscht (Touch anders ausgerichtet als das Display), gibt die serielle Ausgabe bei jedem Tipp die Koordinaten aus (`[Touch] Tipp x,y -> Button n`).

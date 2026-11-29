@@ -79,6 +79,8 @@ private:
   int  _otaPercent = -1;
   size_t _otaTotal = 0;      // erwartete Größe (vom Browser mitgeschickt), 0 = unbekannt
   String _otaError;
+  String _otaTag;            // Gerätekennung, die in der hochgeladenen Datei gefunden wurde
+  void otaScan(const uint8_t *d, size_t n);
   void (*_otaCb)() = nullptr;
   void (*_thumbCb)(uint8_t, WebServer &) = nullptr;
   String _touchLog;

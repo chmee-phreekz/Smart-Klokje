@@ -25,7 +25,7 @@
 namespace board {
 
 const char *const NAME   = "Waveshare ESP32-S3-Touch-LCD-1.85C (ESP32-S3, 1,85\" 360x360)";
-const char *const FW_TAG = "ESP32-S3-Touch-LCD-1.85C";
+const char *const FW_TAG = BOARD_FW_TAG;
 
 // --- Pins ---
 static constexpr int PIN_LCD_CS   = 21;

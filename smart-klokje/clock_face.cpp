@@ -2,7 +2,7 @@
 #include <math.h>
 
 // Alle Maße sind für ein 240x240-Display entworfen. S rechnet sie auf die
-// tatsächliche Displaygröße um (1,0 beim 1,28"-Board, 1,5 bei 360x360).
+// tatsächliche Displaygröße um (1,0 beim 1,28"-Board, 1,5 bei 360x360, 2,0 bei 480x480).
 static int   CX = 120, CY = 120, DW = 240;
 static float S = 1.0f;
 static constexpr float DEG2RAD = 0.01745329252f;
