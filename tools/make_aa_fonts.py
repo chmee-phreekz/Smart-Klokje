@@ -3,7 +3,7 @@
 aus Inter SemiBold, je Gerät nur eine Größe pro Schrift. Kleinere Texte verkleinert die Firmware
 beim Zeichnen (Flächenmittel), deshalb bleibt die Schrift auch dann glatt.
 
-  AA_TEXT    Beschriftungen der Buttons: ASCII und ÄÖÜäöüß°€
+  AA_TEXT    alle Texte: ASCII und ÄÖÜäöüß°€…–„“
   AA_DIGITS  große Ziffern "0123456789:" (Kachel-Design, Uhrzeit in der Kopfzeile)
 
 Aufruf: python3 tools/make_aa_fonts.py /pfad/zu/Inter-SemiBold.otf
@@ -16,7 +16,7 @@ n + 1 gleiche Pixel.
 import sys
 from PIL import Image, ImageDraw, ImageFont
 
-TEXT_CHARS = "".join(chr(c) for c in range(0x20, 0x7F)) + "ÄÖÜäöüß°€"
+TEXT_CHARS = "".join(chr(c) for c in range(0x20, 0x7F)) + "ÄÖÜäöüß°€…–„“"
 DIGIT_CHARS = "0123456789:"
 # (Build-Flag, Textgröße, Zifferngröße) in Pixeln; das letzte gilt für alle übrigen (240er) Geräte
 SIZES = [("BOARD_ESP32_4848S040C", 58, 100), ("BOARD_WS_S3_TOUCH_LCD_185C", 36, 78), ("", 24, 52)]

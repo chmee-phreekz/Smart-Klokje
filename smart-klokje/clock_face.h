@@ -63,9 +63,8 @@ public:
 
 private:
   void push();
-  void setFont(const lgfx::IFont *font, float size = 1.0f);
   void hand(float angleDeg, float len, float tail, float wBase, float wTip, uint32_t color);
-  void fitText(const String &s, int x, int y, int maxW, const lgfx::IFont *font, uint32_t color);
+  void fitText(const String &s, int x, int y, int maxW, float px, uint32_t color);
   void infoLine(const String &info, int y);
   void band(float rOut, float rIn, uint32_t color);
   void bandProgress(float rOut, float rIn, float deg, uint32_t color);

@@ -296,6 +296,42 @@ static void aaText(LGFX_Sprite &gfx, const AAFont &f, const char *t, float x, fl
   aaDraw(gfx, f, t, x, base, px, color);
 }
 
+
+// 7-Segment-Ziffern der Digital-Designs, kantengeglättet aus Linien mit runden Enden gezeichnet
+// (ersetzt die 1-Bit-Schrift Font7, Maße wie dort: Zelle 32x48, Doppelpunkt 12 breit).
+static float seg7Width(const char *t, float h) {
+  float w = 0;
+  for (; *t; t++) w += (*t == ':' ? 12 : 32) * h / 48;
+  return w;
+}
+static float seg7Draw(LGFX_Sprite &g, const char *t, float x, float yc, float h, uint32_t color) {
+  static const uint8_t SEG[10] = {0x3F, 0x06, 0x5B, 0x4F, 0x66, 0x6D, 0x7D, 0x07, 0x7F, 0x6F};  // Bit 0..6 = a..g
+  const float u = h / 48, r = 2.6f * u;      // Einheit und halbe Strichstärke
+  for (; *t; t++) {
+    if (*t == ':') {
+      g.fillSmoothCircle(x + 6 * u, yc - 9 * u, r * 1.15f, color);
+      g.fillSmoothCircle(x + 6 * u, yc + 9 * u, r * 1.15f, color);
+      x += 12 * u;
+      continue;
+    }
+    if (*t >= '0' && *t <= '9') {
+      const uint8_t m = SEG[*t - '0'];
+      const float l = x + 5 * u, rr = x + 27 * u, top = yc - 21 * u, bot = yc + 21 * u, gap = 3.2f * u;
+      auto H = [&](float y) { g.drawWideLine(l + gap, y, rr - gap, y, r, color); };
+      auto V = [&](float xx, float y0, float y1) { g.drawWideLine(xx, y0 + gap, xx, y1 - gap, r, color); };
+      if (m & 0x01) H(top);
+      if (m & 0x02) V(rr, top, yc);
+      if (m & 0x04) V(rr, yc, bot);
+      if (m & 0x08) H(bot);
+      if (m & 0x10) V(l, yc, bot);
+      if (m & 0x20) V(l, top, yc);
+      if (m & 0x40) H(yc);
+    }
+    x += 32 * u;
+  }
+  return x;
+}
+
 // Größen der bisherigen Schriften im 240er-Maß (Schriftgröße in Pixeln)
 static constexpr float PX_SMALL = 15;   // wie Font2
 static constexpr float PX_MED   = 18;   // wie FreeSansBold9pt7b
@@ -322,23 +358,6 @@ void ClockFace::setDesign(uint8_t d) {
 
 void ClockFace::push() {
   board::present();
-}
-
-// Schrift wählen und auf den Maßstab bringen. Auf größeren Displays wird statt
-// hochskalierter Pixel die nächstgrößere Schrift genommen (bleibt scharf).
-void ClockFace::setFont(const lgfx::IFont *font, float size) {
-  float k = S;
-#ifndef BOARD_ESP32_2424S012   // spart auf dem 240er-Board den Flash für die großen Schriften
-  if (S > 1.2f) {
-    if      (font == &fonts::FreeSansBold9pt7b)  { font = &fonts::FreeSansBold12pt7b; k = S * 9 / 12; }
-    else if (font == &fonts::FreeSansBold12pt7b) { font = &fonts::FreeSansBold18pt7b; k = S * 12 / 18; }
-    else if (font == &fonts::FreeSansBold18pt7b) { font = &fonts::FreeSansBold24pt7b; k = S * 18 / 24; }
-    else if (font == &fonts::Font2)              { font = &fonts::FreeSans12pt7b;     k = S / 1.5f; }
-    if (fabsf(k - 1.0f) < 0.15f) k = 1.0f;
-  }
-#endif
-  _c->setFont(font);
-  _c->setTextSize(size * k);
 }
 
 void ClockFace::hand(float angleDeg, float len, float tail, float wBase, float wTip, uint32_t color) {
@@ -392,18 +411,10 @@ void ClockFace::bandProgress(float rOut, float rIn, float deg, uint32_t color) {
   roundRect(*_c, s(120 - rIn), _theme.background);
 }
 
-// Text zentriert ausgeben, bei Bedarf verkleinert, damit er in maxW passt.
-void ClockFace::fitText(const String &s, int x, int y, int maxW, const lgfx::IFont *font,
-                        uint32_t color) {
-  auto &g = *_c;
-  setFont(font);
-  float base = g.getTextSizeX();
-  int w = g.textWidth(s);
-  if (w > maxW && w > 0) g.setTextSize(base * maxW / w);
-  g.setTextDatum(textdatum_t::middle_center);
-  g.setTextColor(color);
-  g.drawString(s, x, y);
-  g.setTextSize(1.0f);
+// Text zentriert ausgeben (geglättete Schrift), bei Bedarf verkleinert, damit er in maxW passt.
+// px = Schriftgröße im 240er-Maß (PX_SMALL, PX_MED, PX_LARGE).
+void ClockFace::fitText(const String &t, int x, int y, int maxW, float px, uint32_t color) {
+  aaText(*_c, AA_TEXT, t.c_str(), x, y, s(px), color, AA_CENTER, maxW);
 }
 
 // Statuszeile; ein '\n' teilt sie in zwei Zeilen (z. B. IP-Adresse und Version).
@@ -411,11 +422,11 @@ void ClockFace::infoLine(const String &info, int y) {
   if (!info.length()) return;
   int nl = info.indexOf('\n');
   if (nl < 0) {
-    fitText(info, CX, y, s(150), &fonts::Font2, _theme.ticks);
+    fitText(info, CX, y, s(150), PX_SMALL, _theme.ticks);
     return;
   }
-  fitText(info.substring(0, nl), CX, y - s(8), s(150), &fonts::Font2, _theme.ticks);
-  fitText(info.substring(nl + 1), CX, y + s(8), s(150), &fonts::Font2, _theme.ticks);
+  fitText(info.substring(0, nl), CX, y - s(8), s(150), PX_SMALL, _theme.ticks);
+  fitText(info.substring(nl + 1), CX, y + s(8), s(150), PX_SMALL, _theme.ticks);
 }
 
 // ---------------------------------------------------------------------------
@@ -490,16 +501,12 @@ void ClockFace::drawClassic(const tm &t, int ms, const String &info) {
     g.drawWedgeLine(x0, y0, x1, y1, w, w, hour ? th.ticksHour : th.ticks);
   }
 
-  setFont(&fonts::FreeSansBold12pt7b);
-  g.setTextDatum(textdatum_t::middle_center);
-  g.setTextColor(th.numbers);
   static const char *NUM[4] = {"12", "3", "6", "9"};
   for (int q = 0; q < 4; q++) {
     float x, y;
     polarF(q * 90.0f, q ? 80 : 78, x, y);
-    g.drawString(NUM[q], x, y + (q & 1 ? s(1) : 0));
+    aaText(g, AA_TEXT, NUM[q], x, y, s(PX_LARGE), th.numbers);
   }
-  g.setTextSize(1.0f);
 
   infoLine(info, CY + s(45));
 
@@ -543,7 +550,7 @@ void ClockFace::drawModern(const tm &t, int ms, const String &info) {
   } else {
     char buf[12];
     snprintf(buf, sizeof(buf), "%s %d", WD[t.tm_wday % 7], t.tm_mday);
-    fitText(buf, CX, CY + s(52), s(80), &fonts::FreeSansBold9pt7b, th.numbers);
+    fitText(buf, CX, CY + s(52), s(80), PX_MED, th.numbers);
   }
 
   float x, y;
@@ -611,7 +618,7 @@ void ClockFace::drawLuxury(const tm &t, int ms, const String &info) {
       g.drawRect(wx - s(16), wy - s(12), s(32), s(24), edge);
       char d[4];
       snprintf(d, sizeof(d), "%d", t.tm_mday);
-      fitText(d, wx, wy + s(1), s(26), &fonts::FreeSansBold9pt7b, contrastText(th.numbers));
+      fitText(d, wx, wy + s(1), s(26), PX_MED, contrastText(th.numbers));
     } else if (h == 6 || h == 9) {      // Balken
       float x0, y0, x1, y1;
       polarF(a, 74, x0, y0);
@@ -663,31 +670,20 @@ void ClockFace::drawDigital(const tm &t, int ms, const String &info) {
   band(119, 116, th.ring);
   bandProgress(119, 114, sec * 6.0f, th.secondHand);
 
-  char buf[8];
-  setFont(&fonts::Font7, 1.3f);
-  g.setTextDatum(textdatum_t::middle_center);
-  int y = CY - s(4);
+  char hh[4], mm[4];
+  snprintf(hh, sizeof(hh), "%02d", t.tm_hour);
+  snprintf(mm, sizeof(mm), "%02d", t.tm_min);
   // Stunden und Minuten getrennt, damit sie eigene Farben haben können
-  snprintf(buf, sizeof(buf), "%02d", t.tm_hour);
-  int wHH = g.textWidth(buf);
-  int wCol = g.textWidth(":");
-  int total = wHH * 2 + wCol;
-  int x0 = CX - total / 2;
-  g.setTextDatum(textdatum_t::middle_left);
-  g.setTextColor(th.hourHand);
-  g.drawString(buf, x0, y);
-  if (ms < 500) {
-    g.setTextColor(th.secondHand);
-    g.drawString(":", x0 + wHH, y);
-  }
-  snprintf(buf, sizeof(buf), "%02d", t.tm_min);
-  g.setTextColor(th.minuteHand);
-  g.drawString(buf, x0 + wHH + wCol, y);
-  g.setTextSize(1.0f);
+  const float h = s(48 * 1.3f), yc = CY - s(4);
+  float x = CX - seg7Width("00:00", h) / 2;
+  x = seg7Draw(g, hh, x, yc, h, th.hourHand);
+  if (ms < 500) seg7Draw(g, ":", x, yc, h, th.secondHand);
+  x += seg7Width(":", h);
+  seg7Draw(g, mm, x, yc, h, th.minuteHand);
 
   char d[16];
   snprintf(d, sizeof(d), "%s %02d.%02d.", WD[t.tm_wday % 7], t.tm_mday, t.tm_mon + 1);
-  fitText(d, CX, CY - s(62), s(140), &fonts::FreeSansBold9pt7b, th.numbers);
+  fitText(d, CX, CY - s(62), s(140), PX_MED, th.numbers);
 
   if (info.length()) infoLine(info, CY + s(58));
 }
@@ -704,22 +700,14 @@ void ClockFace::drawStacked(const tm &t, const String &info) {
   int yH = s(hasInfo ? 50 : 56), yM = s(hasInfo ? 108 : 120), yS = s(hasInfo ? 162 : 180);
 
   char buf[4];
-  g.setTextDatum(textdatum_t::middle_center);
-
-  setFont(&fonts::Font7, hasInfo ? 1.05f : 1.15f);
+  float h = s(48 * (hasInfo ? 1.05f : 1.15f));
   snprintf(buf, sizeof(buf), "%02d", t.tm_hour);
-  g.setTextColor(th.hourHand);
-  g.drawString(buf, CX, yH);
-
+  seg7Draw(g, buf, CX - seg7Width(buf, h) / 2, yH, h, th.hourHand);
   snprintf(buf, sizeof(buf), "%02d", t.tm_min);
-  g.setTextColor(th.minuteHand);
-  g.drawString(buf, CX, yM);
-
-  setFont(&fonts::Font7, hasInfo ? 0.8f : 0.9f);
+  seg7Draw(g, buf, CX - seg7Width(buf, h) / 2, yM, h, th.minuteHand);
+  h = s(48 * (hasInfo ? 0.8f : 0.9f));
   snprintf(buf, sizeof(buf), "%02d", t.tm_sec);
-  g.setTextColor(th.secondHand);
-  g.drawString(buf, CX, yS);
-  g.setTextSize(1.0f);
+  seg7Draw(g, buf, CX - seg7Width(buf, h) / 2, yS, h, th.secondHand);
 
   // feine Trennlinien
   g.fillRect(CX - s(30), (yH + yM) / 2, s(60), S > 1.2f ? 2 : 1, th.ticks);
@@ -735,7 +723,7 @@ void ClockFace::drawTimestamp(const tm &t, time_t epoch, const String &info) {
 
   band(119, 116, th.ring);
 
-  fitText("UNIX TIME", CX, CY - s(46), s(120), &fonts::FreeSansBold9pt7b, th.ticks);
+  fitText("UNIX TIME", CX, CY - s(46), s(120), PX_MED, th.ticks);
 
   char buf[24];
   snprintf(buf, sizeof(buf), "%lld", (long long)epoch);
@@ -743,26 +731,18 @@ void ClockFace::drawTimestamp(const tm &t, time_t epoch, const String &info) {
   String str(buf);
   String head = str.substring(0, str.length() > 3 ? str.length() - 3 : 0);
   String tail = str.substring(head.length());
-  setFont(&fonts::FreeSansBold18pt7b);
-  float base = g.getTextSizeX();
-  int wh = g.textWidth(head), wt = g.textWidth(tail);
-  float maxW = s(212);
-  float sc = (wh + wt) > maxW ? maxW / (wh + wt) : 1.0f;
-  g.setTextSize(base * sc);
-  wh = g.textWidth(head);
-  wt = g.textWidth(tail);
-  int x0 = CX - (wh + wt) / 2;
-  g.setTextDatum(textdatum_t::middle_left);
-  g.setTextColor(th.numbers);
-  g.drawString(head, x0, CY);
-  g.setTextColor(th.secondHand);
-  g.drawString(tail, x0 + wh, CY);
-  g.setTextSize(1.0f);
+  // geglättete Ziffern, Größe wie bisher (FreeSansBold 18pt), bei Bedarf schmaler
+  float px = s(PX_LARGE * 1.4f);
+  float w = (aaWidth(AA_DIGITS, head.c_str()) + aaWidth(AA_DIGITS, tail.c_str())) * px / AA_DIGITS.px;
+  if (w > s(212)) { px *= s(212) / w; w = s(212); }
+  float base = CY + AA_DIGITS.capHeight * px / AA_DIGITS.px / 2;
+  float x = aaDraw(g, AA_DIGITS, head.c_str(), CX - w / 2, base, px, th.numbers);
+  aaDraw(g, AA_DIGITS, tail.c_str(), x, base, px, th.secondHand);
 
   strftime(buf, sizeof(buf), "%Y-%m-%d", &t);
-  fitText(buf, CX, CY + s(38), s(140), &fonts::Font2, th.minuteHand);
+  fitText(buf, CX, CY + s(38), s(140), PX_SMALL, th.minuteHand);
   strftime(buf, sizeof(buf), "%H:%M:%S", &t);
-  fitText(buf, CX, CY + s(56), s(140), &fonts::Font2, th.hourHand);
+  fitText(buf, CX, CY + s(56), s(140), PX_SMALL, th.hourHand);
 
   if (info.length()) infoLine(info, CY + s(80));
 }
@@ -1253,7 +1233,7 @@ void ClockFace::drawNeon(const tm &t, int ms, const String &info) {
   } else {
     char buf[12];
     snprintf(buf, sizeof(buf), "%s %d", WD[t.tm_wday % 7], t.tm_mday);
-    fitText(buf, CX, CY + s(42), s(80), &fonts::FreeSansBold9pt7b, th.numbers);
+    fitText(buf, CX, CY + s(42), s(80), PX_MED, th.numbers);
   }
 
   auto ray = [&](float ang, float len, float tail, float r, uint32_t c) {
@@ -1311,20 +1291,12 @@ void ClockFace::drawMessage(const String &title, const String &l1, const String 
   auto &g = *_c;
   g.fillScreen(_theme.background);
   band(119, 114, _theme.ring);
-  g.setTextDatum(textdatum_t::middle_center);
-
-  setFont(&fonts::FreeSansBold9pt7b);
-  g.setTextColor(_theme.secondHand);
-  g.drawString(title, CX, s(62));
-
-  setFont(&fonts::Font2);
-  g.setTextColor(_theme.numbers);
+  fitText(title, CX, s(62), s(200), PX_MED, _theme.secondHand);
   const String *lines[] = {&l1, &l2, &l3, &l4};
   float y = s(98);
   for (auto *l : lines) {
-    if (l->length()) g.drawString(*l, CX, y);
+    if (l->length()) fitText(*l, CX, y, s(210), PX_SMALL, _theme.numbers);
     y += s(22);
   }
-  g.setTextSize(1.0f);
   push();
 }
