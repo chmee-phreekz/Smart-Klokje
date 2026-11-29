@@ -487,11 +487,12 @@ void NetManager::handleButtonsForm() {
     b += "<div class=kh><label>entity_id</label><input name=e" + n + " maxlength=" + String(HA_ENTITY_MAX) +
          " placeholder=\"light.wohnzimmer\" value=\"" + htmlEscape(c.entity) + "\" autocapitalize=off>";
     b += "<div class=kb><label>Beim Tippen</label><select name=a" + n + " onchange=\"M(this," + n + ")\">";
-    static const char *MODES[] = {"automatisch (umschalten, starten, drücken …)", "Action senden", "Event senden"};
-    for (int m = 0; m <= HA_EVENT; m++)
+    static const char *MODES[] = {"automatisch (umschalten, starten, drücken …)", "Action senden", "Event senden",
+                                  "Trigger (Webhook, ohne Antwort)"};
+    for (int m = 0; m <= HA_TRIGGER; m++)
       b += "<option value=" + String(m) + (c.haMode == m ? " selected" : "") + ">" + MODES[m] + "</option>";
     b += "</select><div class=mc><div class=row><input name=s" + n + " maxlength=" + String(HA_CALL_MAX) +
-         " placeholder=\"light.turn_on bzw. Event-Typ\" value=\"" + htmlEscape(c.haCall) + "\" autocapitalize=off></div>"
+         " placeholder=\"light.turn_on / Event-Typ / Webhook-ID\" value=\"" + htmlEscape(c.haCall) + "\" autocapitalize=off></div>"
          "<input name=d" + n + " maxlength=" + String(HA_DATA_MAX) +
          " placeholder='Daten (JSON, optional), z. B. {\"brightness_pct\":40}' value=\"" + htmlEscape(c.haData) +
          "\" autocapitalize=off></div></div>";
@@ -504,7 +505,10 @@ void NetManager::handleButtonsForm() {
        "eine Action aus. Automatisch heißt: light, switch, fan, cover, input_boolean … umschalten, "
        "script/scene starten, button drücken, lock auf-/zuschließen, Sensoren nur anzeigen. "
        "Eine eigene Action (z. B. <code>light.turn_on</code>) bekommt die entity_id plus die JSON-Daten; "
-       "ein Event (z. B. <code>klokje_taste</code>) die Daten und, falls eingetragen, die entity_id.<br><br>"
+       "ein Event (z. B. <code>klokje_taste</code>) die Daten und, falls eingetragen, die entity_id. "
+       "Ein <b>Trigger</b> ruft den Webhook mit der eingetragenen ID auf (in HA: Automation mit Auslöser "
+       "„Webhook“), schickt die JSON-Daten mit und wartet nicht auf eine Antwort; die Uhr zeigt sofort "
+       "„gesendet“ und fragt keinen Zustand ab (entity_id kann leer bleiben, Token wird nicht gebraucht).<br><br>"
        "<b>Home Assistant: Fader</b> stellt einen Wert ein: Helligkeit (light), Position (cover, valve), "
        "Geschwindigkeit (fan), Lautstärke (media_player), Solltemperatur (climate) oder den Wert von "
        "input_number/number. Auf der Uhr: "
@@ -559,7 +563,7 @@ void NetManager::handleButtonsSave() {
     e.toLowerCase();
     if (validEntity(e)) c.entity = e;
     int a = _server.arg("a" + n).toInt();
-    c.haMode = (a >= 0 && a <= HA_EVENT) ? a : HA_AUTO;
+    c.haMode = (a >= 0 && a <= HA_TRIGGER) ? a : HA_AUTO;
     String call = clip(_server.arg("s" + n), HA_CALL_MAX);
     if (validCall(call)) c.haCall = call;
     c.haData = clip(_server.arg("d" + n), HA_DATA_MAX);

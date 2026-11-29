@@ -55,6 +55,7 @@ enum HaMode : uint8_t {
   HA_AUTO = 0,      // passend zur Domain (light/switch/... umschalten, script/scene starten, button drücken)
   HA_ACTION,        // eigene Action (Service), z. B. light.turn_on
   HA_EVENT,         // Event, z. B. klokje_taste
+  HA_TRIGGER,       // Trigger: Webhook auslösen, ohne auf eine Antwort zu warten (kein Zustand)
 };
 
 static constexpr int HA_URL_MAX = 120;

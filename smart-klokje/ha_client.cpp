@@ -139,7 +139,8 @@ static String domainOf(const String &entity) {
 // Führt eine Anfrage aus. resp (optional) bekommt den Antworttext.
 static int request(const String &base, const String &token, bool post, const String &path,
                    const String &body, String *resp) {
-  if (base.isEmpty() || token.isEmpty()) return -110;
+  if (base.isEmpty()) return -110;
+  if (token.isEmpty() && !path.startsWith("/api/webhook/")) return -110;   // Webhooks brauchen keinen Token
   if (WiFi.status() != WL_CONNECTED) return -101;
   String url = base + path;
   bool https = url.startsWith("https://");
@@ -157,7 +158,7 @@ static int request(const String &base, const String &token, bool post, const Str
   http.setTimeout(TIMEOUT_MS);
   http.setConnectTimeout(TIMEOUT_MS);
   http.setUserAgent("Smart-Klokje");
-  http.addHeader("Authorization", "Bearer " + token);
+  if (token.length()) http.addHeader("Authorization", "Bearer " + token);
   int code;
   if (post) {
     http.addHeader("Content-Type", "application/json");
@@ -360,6 +361,12 @@ static void faderCall(const ButtonCfg &b, float value, float step, String &path,
 
 // Baut die Anfrage für das Tippen auf eine HA-Taste. false = nichts zu senden.
 static bool pressCall(const ButtonCfg &b, const String &state, String &path, String &body) {
+  if (b.haMode == HA_TRIGGER) {   // Webhook-Trigger: POST /api/webhook/<id>, Body = JSON-Daten
+    if (b.haCall.isEmpty()) return false;
+    path = "/api/webhook/" + b.haCall;
+    body = withData("{", b.haData);
+    return true;
+  }
   if (b.haMode == HA_EVENT) {
     if (b.haCall.isEmpty()) return false;
     path = "/api/events/" + b.haCall;
@@ -440,6 +447,10 @@ static void execute(const Cmd &c) {
     }
     holdUntil[c.idx] = millis() + FADER_HOLD_MS;
     due[c.idx] = holdUntil[c.idx];
+  } else if (b.haMode == HA_TRIGGER) {
+    // Trigger: abschicken und fertig. Keine Rückmeldung aufs Display, kein Zustand.
+    if (pressCall(b, "", path, body)) request(url, token, true, path, body, nullptr);
+    return;
   } else {
     if (!pressCall(b, lastState[c.idx], path, body)) {   // reiner Anzeige-Button: nur auffrischen
       fetchState(c.idx);
@@ -467,7 +478,8 @@ static void task(void *) {
       bool has;
       {
         Lock l;
-        has = conf.b[i].kind != KIND_URL && conf.b[i].entity.length();
+        has = conf.b[i].kind != KIND_URL && conf.b[i].entity.length() &&
+              !(conf.b[i].kind == KIND_HA_BUTTON && conf.b[i].haMode == HA_TRIGGER);
       }
       due[i] = now + POLL_MS;
       if (has) { fetchState(i); break; }   // pro Runde nur eine Abfrage -> Befehle haben Vorrang
@@ -562,6 +574,10 @@ String testConnection(const String &url, const String &token) {
 String describe(const Settings &s, int idx) {
   const ButtonCfg &b = s.buttons[idx];
   if (b.kind == KIND_URL) return "Kein Home-Assistant-Button.";
+  if (b.kind == KIND_HA_BUTTON && b.haMode == HA_TRIGGER)
+    return b.haCall.length() ? "Trigger: Tippen sendet POST /api/webhook/" + b.haCall +
+                                   " und wartet nicht auf eine Antwort. Es wird kein Zustand abgefragt."
+                             : String("Trigger: keine Webhook-ID eingetragen.");
   if (b.entity.isEmpty()) return "Keine entity_id eingetragen.";
   String url = s.haUrl;
   while (url.endsWith("/")) url.remove(url.length() - 1);

@@ -119,7 +119,7 @@ void load(Settings &s) {
     if (b.kind > KIND_HA_FADER) b.kind = KIND_URL;
     b.entity = p.getString(key(i, 'e').c_str(), "");
     b.haMode = p.getUChar(key(i, 'a').c_str(), HA_AUTO);
-    if (b.haMode > HA_EVENT) b.haMode = HA_AUTO;
+    if (b.haMode > HA_TRIGGER) b.haMode = HA_AUTO;
     b.haCall = p.getString(key(i, 's').c_str(), "");
     b.haData = p.getString(key(i, 'd').c_str(), "");
   }
