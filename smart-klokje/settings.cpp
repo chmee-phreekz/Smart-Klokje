@@ -6,39 +6,39 @@ static const char *NS = "runduhr";  // alter Name bleibt, damit gespeicherte Ein
 
 const char *designName(uint8_t d) {
   switch (d) {
-    case DESIGN_CLASSIC:   return "Analog klassisch";
+    case DESIGN_CLASSIC:   return "Analog classic";
     case DESIGN_MODERN:    return "Analog modern";
-    case DESIGN_LUXURY:    return "Analog Luxus (Taucheruhr-Stil)";
+    case DESIGN_LUXURY:    return "Analog luxury (diver style)";
     case DESIGN_DIGITAL:   return "Digital hh:mm";
-    case DESIGN_STACKED:   return "Digital hh / mm / ss untereinander";
+    case DESIGN_STACKED:   return "Digital hh / mm / ss stacked";
     case DESIGN_TIMESTAMP: return "Unix-Timestamp";
-    case DESIGN_NEON:      return "Neon (Buttons als Leuchtringe)";
-    case DESIGN_TILES:     return "Kacheln (Buttons als Kacheln)";
+    case DESIGN_NEON:      return "Neon (buttons as glowing rings)";
+    case DESIGN_TILES:     return "Tiles (buttons as tiles)";
     default:               return "?";
   }
 }
 
 const TzEntry TIMEZONES[] = {
-  {"Europa/Berlin, Wien, Zürich, Amsterdam, Paris (MEZ/MESZ)", "CET-1CEST,M3.5.0,M10.5.0/3"},
-  {"Europa/London, Dublin (GMT/BST)",                        "GMT0BST,M3.5.0/1,M10.5.0"},
-  {"Europa/Lissabon, Kanaren (WEZ/WESZ)",                     "WET0WEST,M3.5.0/1,M10.5.0"},
-  {"Europa/Helsinki, Athen, Kiew (OEZ/OESZ)",                 "EET-2EEST,M3.5.0/3,M10.5.0/4"},
-  {"Europa/Istanbul (UTC+3)",                                 "<+03>-3"},
-  {"Europa/Moskau (UTC+3)",                                   "MSK-3"},
+  {"Europe/Berlin, Vienna, Zurich, Amsterdam, Paris (CET/CEST)", "CET-1CEST,M3.5.0,M10.5.0/3"},
+  {"Europe/London, Dublin (GMT/BST)",                        "GMT0BST,M3.5.0/1,M10.5.0"},
+  {"Europe/Lisbon, Canary Islands (WET/WEST)",               "WET0WEST,M3.5.0/1,M10.5.0"},
+  {"Europe/Helsinki, Athens, Kyiv (EET/EEST)",               "EET-2EEST,M3.5.0/3,M10.5.0/4"},
+  {"Europe/Istanbul (UTC+3)",                                 "<+03>-3"},
+  {"Europe/Moscow (UTC+3)",                                   "MSK-3"},
   {"UTC",                                                     "UTC0"},
-  {"Amerika/New York (Eastern)",                              "EST5EDT,M3.2.0,M11.1.0"},
-  {"Amerika/Chicago (Central)",                               "CST6CDT,M3.2.0,M11.1.0"},
-  {"Amerika/Denver (Mountain)",                               "MST7MDT,M3.2.0,M11.1.0"},
-  {"Amerika/Phoenix (ohne Sommerzeit)",                       "MST7"},
-  {"Amerika/Los Angeles (Pacific)",                           "PST8PDT,M3.2.0,M11.1.0"},
-  {"Amerika/São Paulo (UTC-3)",                               "<-03>3"},
-  {"Asien/Dubai (UTC+4)",                                     "<+04>-4"},
-  {"Asien/Indien (UTC+5:30)",                                 "IST-5:30"},
-  {"Asien/Bangkok (UTC+7)",                                   "<+07>-7"},
-  {"Asien/China, Singapur (UTC+8)",                           "CST-8"},
-  {"Asien/Tokio (UTC+9)",                                     "JST-9"},
-  {"Australien/Sydney (AEST/AEDT)",                           "AEST-10AEDT,M10.1.0,M4.1.0/3"},
-  {"Neuseeland/Auckland (NZST/NZDT)",                         "NZST-12NZDT,M9.5.0,M4.1.0/3"},
+  {"America/New York (Eastern)",                             "EST5EDT,M3.2.0,M11.1.0"},
+  {"America/Chicago (Central)",                              "CST6CDT,M3.2.0,M11.1.0"},
+  {"America/Denver (Mountain)",                              "MST7MDT,M3.2.0,M11.1.0"},
+  {"America/Phoenix (no DST)",                                  "MST7"},
+  {"America/Los Angeles (Pacific)",                          "PST8PDT,M3.2.0,M11.1.0"},
+  {"America/São Paulo (UTC-3)",                              "<-03>3"},
+  {"Asia/Dubai (UTC+4)",                                      "<+04>-4"},
+  {"Asia/India (UTC+5:30)",                                  "IST-5:30"},
+  {"Asia/Bangkok (UTC+7)",                                    "<+07>-7"},
+  {"Asia/China, Singapore (UTC+8)",                           "CST-8"},
+  {"Asia/Tokyo (UTC+9)",                                      "JST-9"},
+  {"Australia/Sydney (AEST/AEDT)",                            "AEST-10AEDT,M10.1.0,M4.1.0/3"},
+  {"New Zealand/Auckland (NZST/NZDT)",                        "NZST-12NZDT,M9.5.0,M4.1.0/3"},
 };
 const int TIMEZONE_COUNT = sizeof(TIMEZONES) / sizeof(TIMEZONES[0]);
 
@@ -61,18 +61,18 @@ bool validHostname(const String &h) {
 
 const char *buttonPosName(int i) {
   static const char *names[BUTTON_COUNT] = {
-    "Links: oben (N)",       "Links: rechts (O)",
-    "Links: unten (S)",      "Links: links (W)",
-    "Rechts: 12-3 Uhr",      "Rechts: 3-6 Uhr",
-    "Rechts: 6-9 Uhr",       "Rechts: 9-12 Uhr",
+    "Left: top (N)",         "Left: right (E)",
+    "Left: bottom (S)",      "Left: left (W)",
+    "Right: 12-3 o'clock",   "Right: 3-6 o'clock",
+    "Right: 6-9 o'clock",    "Right: 9-12 o'clock",
   };
   return (i >= 0 && i < BUTTON_COUNT) ? names[i] : "?";
 }
 
 const char *buttonTileName(int i) {
   static const char *names[BUTTON_COUNT] = {
-    "oben links", "oben rechts", "unten rechts", "unten links",
-    "oben rechts", "unten rechts", "unten links", "oben links",
+    "top left", "top right", "bottom right", "bottom left",
+    "top right", "bottom right", "bottom left", "top left",
   };
   return (i >= 0 && i < BUTTON_COUNT) ? names[i] : "?";
 }

@@ -7,7 +7,7 @@
 
 namespace board {
 
-const char *const NAME   = "ESP32-4848S040C (ESP32-S3, 4,0\" 480x480)";
+const char *const NAME   = "ESP32-4848S040C (ESP32-S3, 4.0\" 480x480)";
 const char *const FW_TAG = BOARD_FW_TAG;
 
 static constexpr int W = 480, H = 480;
@@ -21,9 +21,9 @@ static bool        touchOk = false;
 void begin() {
   lcdOk = lcd.init();
   touchOk = lcd.touchReady();
-  Serial.printf("[Touch] GT911 %s (0x%02X)\n", touchOk ? "gefunden" : "nicht gefunden", lcd.touchAddr());
+  Serial.printf("[Touch] GT911 %s (0x%02X)\n", touchOk ? "found" : "not found", lcd.touchAddr());
   // Zeichenpuffer 16 Bit im PSRAM (450 KB); ohne PSRAM ersatzweise 8 Bit intern (225 KB).
-  Serial.printf("[Board] PSRAM: %u KB frei\n", (unsigned)(ESP.getFreePsram() / 1024));
+  Serial.printf("[Board] PSRAM: %u KB free\n", (unsigned)(ESP.getFreePsram() / 1024));
   spr.setColorDepth(16);
   spr.setPsram(true);
   sprOk = spr.createSprite(W, H) != nullptr;
@@ -32,8 +32,8 @@ void begin() {
     spr.setColorDepth(8);
     sprOk = spr.createSprite(W, H) != nullptr;
   }
-  Serial.printf("[Display] ST7701S %s, Puffer %s\n", lcdOk ? "bereit" : "FEHLER",
-                !sprOk ? "keiner" : spr.getColorDepth() == 16 ? "16 Bit" : "8 Bit");
+  Serial.printf("[Display] ST7701S %s, buffer %s\n", lcdOk ? "ready" : "ERROR",
+                !sprOk ? "none" : spr.getColorDepth() == 16 ? "16 bit" : "8 bit");
   lcd.fillScreen(0x000000u);
 }
 
@@ -51,9 +51,9 @@ void present() { if (sprOk) spr.pushSprite(0, 0); }
 
 String info() {
   char b[180];
-  snprintf(b, sizeof(b), "Display ST7701S (RGB) %s · Puffer %s · PSRAM %u KB · Touch GT911 %s (0x%02X)",
-           lcdOk ? "ok" : "Fehler", !sprOk ? "keiner" : spr.getColorDepth() == 16 ? "16 Bit" : "8 Bit",
-           (unsigned)(ESP.getPsramSize() / 1024), touchOk ? "ok" : "fehlt", lcd.touchAddr());
+  snprintf(b, sizeof(b), "Display ST7701S (RGB) %s · buffer %s · PSRAM %u KB · touch GT911 %s (0x%02X)",
+           lcdOk ? "ok" : "error", !sprOk ? "none" : spr.getColorDepth() == 16 ? "16 bit" : "8 bit",
+           (unsigned)(ESP.getPsramSize() / 1024), touchOk ? "ok" : "missing", lcd.touchAddr());
   return b;
 }
 

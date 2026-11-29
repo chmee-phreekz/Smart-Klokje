@@ -24,7 +24,7 @@
 
 namespace board {
 
-const char *const NAME   = "Waveshare ESP32-S3-Touch-LCD-1.85C (ESP32-S3, 1,85\" 360x360)";
+const char *const NAME   = "Waveshare ESP32-S3-Touch-LCD-1.85C (ESP32-S3, 1.85\" 360x360)";
 const char *const FW_TAG = BOARD_FW_TAG;
 
 // --- Pins ---
@@ -432,10 +432,10 @@ static const uint8_t INIT_B[] = {
 static Arduino_ESP32QSPI bus(PIN_LCD_CS, PIN_LCD_SCK, PIN_LCD_D0, PIN_LCD_D1, PIN_LCD_D2, PIN_LCD_D3, false);
 static uint8_t    *dmaBuf = nullptr;
 static struct {
-  char panel[48] = "nicht gelesen";
+  char panel[48] = "not read";
   bool expander = false;
   bool lcd = false;
-  char buffer[40] = "keiner";
+  char buffer[40] = "none";
 } diag;
 static LGFX_Sprite spr;
 static bool        sprOk = false;
@@ -529,12 +529,12 @@ static bool lcdInit() {
   uint8_t id[4] = {0};
   bool idOk = readId(id);
   bool variantB = idOk && id[0] == 0x00 && id[1] == 0x02 && id[2] == 0x7F && id[3] == 0x7F;
-  snprintf(diag.panel, sizeof(diag.panel), "%s%02X %02X %02X %02X, Init %s", idOk ? "" : "Lesefehler ", id[0],
+  snprintf(diag.panel, sizeof(diag.panel), "%s%02X %02X %02X %02X, Init %s", idOk ? "" : "read error ", id[0],
            id[1], id[2], id[3], variantB ? "B" : "A");
-  Serial.printf("[Display] ST77916 Kennung %s\n", diag.panel);
+  Serial.printf("[Display] ST77916 ID %s\n", diag.panel);
 
   if (!bus.begin(LCD_HZ)) {
-    Serial.println("[Display] QSPI-Bus konnte nicht gestartet werden");
+    Serial.println("[Display] QSPI bus could not be started");
     return false;
   }
   uint8_t v;
@@ -627,7 +627,7 @@ static void touchInit() {
   delay(50);
   uint8_t v = 0;
   touchOk = i2cRead(ADDR_CST816, 0xA7, &v, 1);   // Chip-ID
-  Serial.printf("[Touch] CST816 %s (ID 0x%02X)\n", touchOk ? "gefunden" : "nicht gefunden", v);
+  Serial.printf("[Touch] CST816 %s (ID 0x%02X)\n", touchOk ? "found" : "not found", v);
   uint8_t noSleep = 0x01;
   i2cWrite(ADDR_CST816, 0xFE, &noSleep, 1);       // automatischen Schlafmodus aus
 }
@@ -641,7 +641,7 @@ void begin() {
   i2cWrite(ADDR_TCA9554, 0x01, &expanderOut, 1);
   uint8_t cfg = 0x00;
   diag.expander = i2cWrite(ADDR_TCA9554, 0x03, &cfg, 1);
-  if (!diag.expander) Serial.println("[Board] IO-Expander TCA9554 antwortet nicht");
+  if (!diag.expander) Serial.println("[Board] IO expander TCA9554 not responding");
 
   backlightInit();
 
@@ -653,7 +653,7 @@ void begin() {
   touchInit();
 
   // Bildpuffer: 16 Bit im PSRAM (253 KB). Ohne PSRAM ersatzweise 8 Bit im internen RAM (127 KB).
-  Serial.printf("[Board] PSRAM: %u KB frei\n", (unsigned)(ESP.getFreePsram() / 1024));
+  Serial.printf("[Board] PSRAM: %u KB free\n", (unsigned)(ESP.getFreePsram() / 1024));
   if (diag.lcd) {
     spr.setColorDepth(16);
     spr.setPsram(true);
@@ -664,8 +664,8 @@ void begin() {
       sprOk = spr.createSprite(W, H) != nullptr;
     }
   }
-  snprintf(diag.buffer, sizeof(diag.buffer), "%s", !sprOk ? "keiner" : spr.getColorDepth() == 16 ? "16 Bit (PSRAM)" : "8 Bit (intern)");
-  Serial.printf("[Display] ST77916 %s, Puffer %s\n", diag.lcd ? "bereit" : "FEHLER", diag.buffer);
+  snprintf(diag.buffer, sizeof(diag.buffer), "%s", !sprOk ? "none" : spr.getColorDepth() == 16 ? "16 bit (PSRAM)" : "8 bit (internal)");
+  Serial.printf("[Display] ST77916 %s, buffer %s\n", diag.lcd ? "ready" : "ERROR", diag.buffer);
   delay(400);   // Farbbalken kurz stehen lassen
   if (sprOk) {
     spr.fillScreen(0x000000u);
@@ -675,9 +675,9 @@ void begin() {
 
 String info() {
   char b[200];
-  snprintf(b, sizeof(b), "Display: %s · Kennung %s · Puffer %s · PSRAM %u KB · IO-Expander %s · Touch %s",
-           diag.lcd ? "ok" : "Fehler", diag.panel, diag.buffer, (unsigned)(ESP.getPsramSize() / 1024),
-           diag.expander ? "ok" : "fehlt", touchOk ? "ok" : "fehlt");
+  snprintf(b, sizeof(b), "Display: %s · ID %s · buffer %s · PSRAM %u KB · IO expander %s · touch %s",
+           diag.lcd ? "ok" : "error", diag.panel, diag.buffer, (unsigned)(ESP.getPsramSize() / 1024),
+           diag.expander ? "ok" : "missing", touchOk ? "ok" : "missing");
   return b;
 }
 
