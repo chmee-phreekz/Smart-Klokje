@@ -3,7 +3,7 @@
 
 // Alle Maße sind für ein 240x240-Display entworfen. S rechnet sie auf die
 // tatsächliche Displaygröße um (1,0 beim 1,28"-Board, 1,5 bei 360x360, 2,0 bei 480x480).
-static int   CX = 120, CY = 120, DW = 240;
+static int   CX = 120, CY = 120, DW = 240, DH = 240;
 static float S = 1.0f;
 static constexpr float DEG2RAD = 0.01745329252f;
 
@@ -35,13 +35,64 @@ static void polar(float angleDeg, float r, float &x, float &y) {
   y = CY + sinf(a) * r;
 }
 
+// --- Eckige Displays (BOARD_RECT) ---
+// Dort ist das Zifferblatt ein Rechteck mit abgerundeten Ecken, das die ganze Fläche
+// nutzt. Alles, was bei runden Displays auf einem Kreis mit Radius r (240er-Maß) liegt,
+// liegt beim Rechteck im gleichen Abstand zum Rand: Striche und Indizes laufen so
+// in die Ecken hinaus. Bei runden Displays bleibt alles wie bisher.
+static constexpr bool  RECT   = BOARD_RECT;
+static constexpr float CORNER = 30;   // Eckenradius des Rahmens, 240er-Maß
+
+// Abstand Mitte -> Rand des um inset Pixel nach innen versetzten Rahmens in Richtung angleDeg
+static float rectEdge(float angleDeg, float inset) {
+  float a = (angleDeg - 90.0f) * DEG2RAD;
+  float dx = fabsf(cosf(a)), dy = fabsf(sinf(a));
+  float hx = DW / 2.0f - inset, hy = DH / 2.0f - inset;
+  float rc = fmaxf(s(CORNER) - inset, 0.0f);
+  float t = 1e9f;
+  if (dx > 1e-6f) t = hx / dx;
+  if (dy > 1e-6f) t = fminf(t, hy / dy);
+  float ex = hx - rc, ey = hy - rc;          // Mittelpunkt des Eckkreises
+  if (rc > 0 && dx * t > ex && dy * t > ey) {
+    float b = dx * ex + dy * ey, c = ex * ex + ey * ey - rc * rc;
+    t = b + sqrtf(fmaxf(b * b - c, 0.0f));   // Schnitt mit dem Eckkreis
+  }
+  return t;
+}
+
+// Punkt auf dem Zifferblatt: r im 240er-Maß (119 = äußerer Rand)
+static void polarF(float angleDeg, float r, float &x, float &y) {
+  polar(angleDeg, RECT ? rectEdge(angleDeg, s(120 - r)) : s(r), x, y);
+}
+
+// Abgerundetes Rechteck, um inset Pixel kleiner als das Display
+static void roundRect(LGFX_Sprite &g, float inset, uint32_t color) {
+  float rc = fmaxf(s(CORNER) - inset, 0.0f);
+  g.fillSmoothRoundRect(inset, inset, DW - 2 * inset, DH - 2 * inset, rc, color);
+}
+
+// Tortenstück von a0 bis a1 (Grad, 0 = 12 Uhr, im Uhrzeigersinn) von der Mitte bis zum
+// Rahmen (inset Pixel innerhalb des Displayrands), aus schmalen Dreiecken zusammengesetzt
+static void rectSector(LGFX_Sprite &g, float a0, float a1, float inset, uint32_t color) {
+  if (a1 <= a0) return;
+  float x0, y0, x1, y1;
+  polar(a0, rectEdge(a0, inset), x0, y0);
+  for (float a = a0; a < a1;) {
+    float b = fminf(a + 1.5f, a1);
+    polar(b, rectEdge(b, inset), x1, y1);
+    g.fillTriangle(CX, CY, lroundf(x0), lroundf(y0), lroundf(x1), lroundf(y1), color);
+    x0 = x1; y0 = y1; a = b;
+  }
+}
+
 bool ClockFace::begin() {
   _c = board::canvas();
   DW = board::width();
+  DH = board::height();
   CX = DW / 2;
-  CY = board::height() / 2;
-  S  = board::scale();
-  Serial.printf("[Display] %dx%d, Maßstab %.2f, Puffer: %s\n", DW, board::height(), S,
+  CY = DH / 2;
+  S  = (DW < DH ? DW : DH) / 240.0f;
+  Serial.printf("[Display] %dx%d %s, Maßstab %.2f, Puffer: %s\n", DW, DH, RECT ? "eckig" : "rund", S,
                 _c ? (_c->getColorDepth() == 16 ? "16 Bit" : "8 Bit") : "keiner");
   return _c != nullptr;
 }
@@ -73,6 +124,23 @@ void ClockFace::hand(float angleDeg, float len, float tail, float wBase, float w
   len *= S; tail *= S;
   _c->drawWedgeLine(CX - c * tail, CY - s * tail, CX + c * len, CY + s * len,
                     wBase * S, wTip * S, color);
+}
+
+// Rand-Ring zwischen rOut und rIn (240er-Maß). Eckig: Rahmen; füllt dabei das Innere
+// mit der Hintergrundfarbe, wird deshalb immer als Erstes gezeichnet.
+void ClockFace::band(float rOut, float rIn, uint32_t color) {
+  if (!RECT) { _c->fillArc(CX, CY, s(rOut), s(rIn), 0, 360, color); return; }
+  roundRect(*_c, s(120 - rOut), color);
+  roundRect(*_c, s(120 - rIn), _theme.background);
+}
+
+// Sekunden-Fortschritt auf dem Rand-Ring, ab 12 Uhr im Uhrzeigersinn bis deg Grad.
+// Direkt nach band() zeichnen.
+void ClockFace::bandProgress(float rOut, float rIn, float deg, uint32_t color) {
+  if (deg <= 0.3f) return;
+  if (!RECT) { _c->fillArc(CX, CY, s(rOut), s(rIn), 270, 270 + deg, color); return; }
+  rectSector(*_c, 0, deg, s(120 - rOut), color);
+  roundRect(*_c, s(120 - rIn), _theme.background);
 }
 
 // Text zentriert ausgeben, bei Bedarf verkleinert, damit er in maxW passt.
@@ -148,7 +216,7 @@ void ClockFace::renderThumb(uint8_t design, uint32_t outside,
       int sx = tx * f, sy = ty * f;
       int dx = sx + f / 2 - CX, dy = sy + f / 2 - CY;
       uint8_t *p = &line[tx * 3];
-      if (dx * dx + dy * dy > rr * rr) { p[0] = ob; p[1] = og; p[2] = orr; continue; }
+      if (!RECT && dx * dx + dy * dy > rr * rr) { p[0] = ob; p[1] = og; p[2] = orr; continue; }
       uint32_t r = 0, g = 0, b = 0;
       for (int k = 0; k < n; k++) {
         uint16_t c = _c->readPixel(sx + k % f, sy + k / f);   // RGB565
@@ -167,25 +235,26 @@ void ClockFace::drawClassic(const tm &t, int ms, const String &info) {
   auto &g = *_c;
   const Theme &th = _theme;
 
-  g.fillArc(CX, CY, s(119), s(114), 0, 360, th.ring);
+  band(119, 114, th.ring);
 
   for (int i = 0; i < 60; i++) {
-    float a = (i * 6 - 90) * DEG2RAD;
-    float c = cosf(a), sn = sinf(a);
     bool hour = (i % 5) == 0;
-    float r0 = s(hour ? 96 : 104), r1 = s(110);
-    float w  = s(hour ? 2.2f : 0.8f);
-    g.drawWedgeLine(CX + c * r0, CY + sn * r0, CX + c * r1, CY + sn * r1, w, w,
-                    hour ? th.ticksHour : th.ticks);
+    float x0, y0, x1, y1;
+    polarF(i * 6.0f, hour ? 96 : 104, x0, y0);
+    polarF(i * 6.0f, 110, x1, y1);
+    float w = s(hour ? 2.2f : 0.8f);
+    g.drawWedgeLine(x0, y0, x1, y1, w, w, hour ? th.ticksHour : th.ticks);
   }
 
   setFont(&fonts::FreeSansBold12pt7b);
   g.setTextDatum(textdatum_t::middle_center);
   g.setTextColor(th.numbers);
-  g.drawString("12", CX, CY - s(78));
-  g.drawString("3",  CX + s(80), CY + s(1));
-  g.drawString("6",  CX, CY + s(80));
-  g.drawString("9",  CX - s(80), CY + s(1));
+  static const char *NUM[4] = {"12", "3", "6", "9"};
+  for (int q = 0; q < 4; q++) {
+    float x, y;
+    polarF(q * 90.0f, q ? 80 : 78, x, y);
+    g.drawString(NUM[q], x, y + (q & 1 ? s(1) : 0));
+  }
   g.setTextSize(1.0f);
 
   infoLine(info, CY + s(45));
@@ -212,14 +281,14 @@ void ClockFace::drawModern(const tm &t, int ms, const String &info) {
   float hr  = (t.tm_hour % 12) + min / 60.0f;
 
   // dünne Grundspur + Sekunden-Fortschritt (0 = 12 Uhr; fillArc: 0° = 3 Uhr)
-  g.fillArc(CX, CY, s(119), s(117), 0, 360, th.ring);
-  if (sec > 0.05f) g.fillArc(CX, CY, s(119), s(115), 270, 270 + sec * 6.0f, th.secondHand);
+  band(119, 117, th.ring);
+  bandProgress(119, 115, sec * 6.0f, th.secondHand);
 
   for (int i = 0; i < 12; i++) {
     float x0, y0, x1, y1;
     bool main = (i % 3) == 0;
-    polar(i * 30.0f, s(main ? 84 : 96), x0, y0);
-    polar(i * 30.0f, s(106), x1, y1);
+    polarF(i * 30.0f, main ? 84 : 96, x0, y0);
+    polarF(i * 30.0f, 106, x1, y1);
     g.drawWideLine(x0, y0, x1, y1, s(main ? 3.5f : 2.0f), main ? th.ticksHour : th.ticks);
   }
 
@@ -255,11 +324,11 @@ void ClockFace::drawLuxury(const tm &t, int ms, const String &info) {
   const Theme &th = _theme;
 
   // Lünette mit 5-Minuten-Strichen und Dreieck bei 12
-  g.fillArc(CX, CY, s(119), s(106), 0, 360, th.ring);
+  band(119, 106, th.ring);
   for (int i = 1; i < 12; i++) {
     float x0, y0, x1, y1;
-    polar(i * 30.0f, s(108), x0, y0);
-    polar(i * 30.0f, s(117), x1, y1);
+    polarF(i * 30.0f, 108, x0, y0);
+    polarF(i * 30.0f, 117, x1, y1);
     g.drawWideLine(x0, y0, x1, y1, s(1.5f), th.ticks);
   }
   // kleines Dreieck über der Mitte (Spitze nach unten)
@@ -269,8 +338,8 @@ void ClockFace::drawLuxury(const tm &t, int ms, const String &info) {
   for (int i = 0; i < 60; i++) {
     if (i % 5 == 0) continue;
     float x0, y0, x1, y1;
-    polar(i * 6.0f, s(99), x0, y0);
-    polar(i * 6.0f, s(103), x1, y1);
+    polarF(i * 6.0f, 99, x0, y0);
+    polarF(i * 6.0f, 103, x1, y1);
     if (S > 1.2f) g.drawWideLine(x0, y0, x1, y1, s(0.7f), th.ticks);
     else          g.drawLine(x0, y0, x1, y1, th.ticks);
   }
@@ -282,12 +351,14 @@ void ClockFace::drawLuxury(const tm &t, int ms, const String &info) {
     float a = h * 30.0f;
     if (h == 0) {                       // Dreieck mit Spitze zur Mitte
       float lx, ly, rx, ry, px, py;
-      polar(a - 6.0f, s(100), lx, ly);
-      polar(a + 6.0f, s(100), rx, ry);
-      polar(a, s(74), px, py);
+      polarF(a - 6.0f, 100, lx, ly);
+      polarF(a + 6.0f, 100, rx, ry);
+      polarF(a, 74, px, py);
       g.fillTriangle(lx, ly, rx, ry, px, py, idx);
     } else if (h == 3) {                // Datumsfenster
-      int wx = CX + s(70), wy = CY;
+      float fx, fy;
+      polarF(90, 70, fx, fy);
+      int wx = fx, wy = fy;
       g.fillRect(wx - s(15), wy - s(11), s(30), s(22), th.numbers);
       g.drawRect(wx - s(16), wy - s(12), s(32), s(24), edge);
       char d[4];
@@ -295,12 +366,12 @@ void ClockFace::drawLuxury(const tm &t, int ms, const String &info) {
       fitText(d, wx, wy + s(1), s(26), &fonts::FreeSansBold9pt7b, contrastText(th.numbers));
     } else if (h == 6 || h == 9) {      // Balken
       float x0, y0, x1, y1;
-      polar(a, s(74), x0, y0);
-      polar(a, s(98), x1, y1);
+      polarF(a, 74, x0, y0);
+      polarF(a, 98, x1, y1);
       g.drawWideLine(x0, y0, x1, y1, s(4.5f), idx);
     } else {                            // runde Indizes
       float x, y;
-      polar(a, s(88), x, y);
+      polarF(a, 88, x, y);
       g.fillSmoothCircle(x, y, s(7), edge);
       g.fillSmoothCircle(x, y, s(5.5f), idx);
     }
@@ -340,8 +411,8 @@ void ClockFace::drawDigital(const tm &t, int ms, const String &info) {
   const Theme &th = _theme;
 
   float sec = t.tm_sec + ms / 1000.0f;
-  g.fillArc(CX, CY, s(119), s(116), 0, 360, th.ring);
-  if (sec > 0.05f) g.fillArc(CX, CY, s(119), s(114), 270, 270 + sec * 6.0f, th.secondHand);
+  band(119, 116, th.ring);
+  bandProgress(119, 114, sec * 6.0f, th.secondHand);
 
   char buf[8];
   setFont(&fonts::Font7, 1.3f);
@@ -377,7 +448,7 @@ void ClockFace::drawStacked(const tm &t, const String &info) {
   auto &g = *_c;
   const Theme &th = _theme;
 
-  g.fillArc(CX, CY, s(119), s(116), 0, 360, th.ring);
+  band(119, 116, th.ring);
 
   // Mit Statuszeile rückt alles etwas nach oben, damit unten Platz bleibt.
   bool hasInfo = info.length() > 0;
@@ -413,7 +484,7 @@ void ClockFace::drawTimestamp(const tm &t, time_t epoch, const String &info) {
   auto &g = *_c;
   const Theme &th = _theme;
 
-  g.fillArc(CX, CY, s(119), s(116), 0, 360, th.ring);
+  band(119, 116, th.ring);
 
   fitText("UNIX TIME", CX, CY - s(46), s(120), &fonts::FreeSansBold9pt7b, th.ticks);
 
@@ -454,7 +525,23 @@ static const int LEFT_POS[4][2] = {{0, -72}, {72, 0}, {0, 72}, {-72, 0}};
 static constexpr int LEFT_R = 40;
 static constexpr int PIE_INNER = 34;
 
+// Eckige Displays: Startwinkel (0 = 12 Uhr, im Uhrzeigersinn) der Tortenstücke.
+// Links um 45° gedreht: oben 10:30-1:30, rechts 1:30-4:30, unten 4:30-7:30, links 7:30-10:30.
+static float rectStart(bool left, int q) { return q * 90.0f - (left ? 45.0f : 0.0f); }
+
+static float clockAngle(int x, int y) {   // 0 = 12 Uhr, im Uhrzeigersinn, 0..360
+  float a = atan2f(x - CX, CY - y) / DEG2RAD;
+  return a < 0 ? a + 360.0f : a;
+}
+
 int ClockFace::hitTest(bool left, int x, int y) {
+  if (RECT) {
+    int dx = x - CX, dy = y - CY;
+    const float ri = s(PIE_INNER - 4);
+    if (dx * dx + dy * dy < ri * ri) return -1;
+    float a = fmodf(clockAngle(x, y) + (left ? 45.0f : 0.0f), 360.0f);
+    return (left ? 0 : 4) + ((int)(a / 90.0f) & 3);
+  }
   if (left) {
     const float rr = s(LEFT_R + 8);
     for (int i = 0; i < 4; i++) {
@@ -475,6 +562,14 @@ int ClockFace::hitTest(bool left, int x, int y) {
 }
 
 float ClockFace::faderValue(bool left, int idx, int x, int y) {
+  if (RECT) {
+    int q = idx - (left ? 0 : 4);
+    if (q < 0 || q > 3) return 0;
+    float rel = clockAngle(x, y) - rectStart(left, q);
+    while (rel < -135) rel += 360;
+    while (rel >= 225) rel -= 360;
+    return constrain(rel / 90.0f, 0.0f, 1.0f);
+  }
   if (left) {
     if (idx < 0 || idx > 3) return 0;
     float cy = CY + s(LEFT_POS[idx][1]), r = s(LEFT_R - 4);
@@ -516,7 +611,40 @@ void ClockFace::drawButtons(bool left, const ButtonView *buttons, int pressed, c
     }
   };
 
-  if (left) {
+  if (RECT) {
+    // Tortenstücke bis in die Ecken (Fader: im Uhrzeigersinn bis zum Wert gefüllt)
+    const int first = left ? 0 : 4;
+    const float inset = s(1);
+    uint32_t cols[4];
+    for (int q = 0; q < 4; q++) {
+      const ButtonView &b = buttons[first + q];
+      float a0 = rectStart(left, q);
+      uint32_t c = buttonColor(b, pressed == first + q, th.background);
+      if (b.level >= 0) {
+        uint32_t empty = mix(b.color, th.background, 0.72f);
+        rectSector(g, a0, a0 + 90, inset, empty);
+        if (b.level > 0.005f) rectSector(g, a0, a0 + 90 * b.level, inset, b.color);
+        c = b.level >= 0.5f ? b.color : empty;
+      } else {
+        rectSector(g, a0, a0 + 90, inset, c);
+      }
+      cols[q] = c;
+    }
+    g.fillSmoothCircle(CX, CY, s(PIE_INNER), th.background);
+    // Fugen: links die Diagonalen, rechts Senkrechte und Waagerechte
+    if (left) {
+      g.drawWideLine(0, 0, DW - 1, DH - 1, s(3.0f), th.background);
+      g.drawWideLine(DW - 1, 0, 0, DH - 1, s(3.0f), th.background);
+    } else {
+      g.drawWideLine(CX, 0, CX, DH - 1, s(3.0f), th.background);
+      g.drawWideLine(0, CY, DW - 1, CY, s(3.0f), th.background);
+    }
+    for (int q = 0; q < 4; q++) {
+      float x, y;
+      polar(rectStart(left, q) + 45.0f, s(left ? 76 : 88), x, y);
+      labels(buttons[first + q], x, y, s(left ? 96 : 84), cols[q]);
+    }
+  } else if (left) {
     for (int i = 0; i < 4; i++) {
       const ButtonView &b = buttons[i];
       int x = CX + s(LEFT_POS[i][0]), y = CY + s(LEFT_POS[i][1]);
@@ -585,7 +713,7 @@ void ClockFace::drawMessage(const String &title, const String &l1, const String 
   if (!_c) return;
   auto &g = *_c;
   g.fillScreen(_theme.background);
-  g.fillArc(CX, CY, s(119), s(114), 0, 360, _theme.ring);
+  band(119, 114, _theme.ring);
   g.setTextDatum(textdatum_t::middle_center);
 
   setFont(&fonts::FreeSansBold9pt7b);

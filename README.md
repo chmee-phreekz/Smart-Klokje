@@ -1,14 +1,14 @@
-# Smart-Klokje v2.18
+# Smart-Klokje v2.19
 
-**Aktuelle Version: v2.18** · Baustufe 2: 6 Designs, Swipe-Buttons mit Home-Assistant-Anbindung, OTA-Update · jetzt für mehrere Geräte
+**Aktuelle Version: v2.19** · Baustufe 2: 6 Designs, Swipe-Buttons mit Home-Assistant-Anbindung, OTA-Update · jetzt für mehrere Geräte
 
 Firmware „Smart-Klokje“ (früher RundUhr) für runde (und ab v2.17 auch quadratische) ESP32-Touchdisplays. Eine gemeinsame Codebasis, je Gerät ein eigenes Build; **alle Geräte tragen dieselbe Versionsnummer**.
 
 | Gerät | Chip | Display | PlatformIO-Environment | Firmware-Dateien |
 |---|---|---|---|---|
-| [ESP32-2424S012C-I](#gerät-1-esp32-2424s012c-i-128-240240) | ESP32-C3 | 1,28" rund, 240×240, GC9A01 | `esp32-2424s012` | `Smart-Klokje-v2.18-ESP32-2424S012-…` |
-| [Waveshare ESP32-S3-Touch-LCD-1.85C](#gerät-2-waveshare-esp32-s3-touch-lcd-185c-185-360360) | ESP32-S3 | 1,85" rund, 360×360, ST77916 | `ws-s3-touch-lcd-185c` | `Smart-Klokje-v2.18-ESP32-S3-Touch-LCD-1.85C-…` |
-| [Sunton/Guition ESP32-4848S040C](#gerät-3-sunton--guition-esp32-4848s040c-40-480480) | ESP32-S3 | 4,0" quadratisch, 480×480, ST7701S | `esp32-4848s040c` | `Smart-Klokje-v2.18-ESP32-4848S040C-…` |
+| [ESP32-2424S012C-I](#gerät-1-esp32-2424s012c-i-128-240240) | ESP32-C3 | 1,28" rund, 240×240, GC9A01 | `esp32-2424s012` | `Smart-Klokje-v2.19-ESP32-2424S012-…` |
+| [Waveshare ESP32-S3-Touch-LCD-1.85C](#gerät-2-waveshare-esp32-s3-touch-lcd-185c-185-360360) | ESP32-S3 | 1,85" rund, 360×360, ST77916 | `ws-s3-touch-lcd-185c` | `Smart-Klokje-v2.19-ESP32-S3-Touch-LCD-1.85C-…` |
+| [Sunton/Guition ESP32-4848S040C](#gerät-3-sunton--guition-esp32-4848s040c-40-480480) | ESP32-S3 | 4,0" quadratisch, 480×480, ST7701S | `esp32-4848s040c` | `Smart-Klokje-v2.19-ESP32-4848S040C-…` |
 
 ![Vorschau (PC-Simulation der Zeichenroutinen)](docs/vorschau-v2.png)
 
@@ -17,7 +17,7 @@ Firmware „Smart-Klokje“ (früher RundUhr) für runde (und ab v2.17 auch quad
 | | |
 |---|---|
 | Projekt | Smart-Klokje: WLAN-Uhr mit rundem Touchdisplay, 6 Zifferblättern und 8 frei belegbaren Buttons (URL oder Home Assistant, auch als Fader) |
-| Stand | Baustufe 2, Firmware v2.18 (siehe `smart-klokje/version.h`), gleiche Version für alle Geräte |
+| Stand | Baustufe 2, Firmware v2.19 (siehe `smart-klokje/version.h`), gleiche Version für alle Geräte |
 | Geräte | ESP32-2424S012C-I (1,28", 240×240), Waveshare ESP32-S3-Touch-LCD-1.85C (1,85", 360×360) und Sunton/Guition ESP32-4848S040C (4,0", 480×480) |
 | Firmware | Arduino-Framework, gebaut mit PlatformIO (`espressif32@6.9.0` = Arduino-ESP32 2.0.17) |
 | Speicherbedarf | ESP32-2424S012: ca. 1,21 MB Flash (92 % der App-Partition), ca. 49 KB RAM statisch + 115 KB Bildpuffer · ESP32-S3-1.85C: ca. 1,20 MB Flash (18 %), Bildpuffer 253 KB im PSRAM · ESP32-4848S040C: ca. 1,19 MB Flash (18 %), Bildpuffer und Bildspeicher des Panels je 450 KB im PSRAM |
@@ -27,7 +27,14 @@ Alle Zifferblätter, Button-Seiten und Meldungen sind für 240×240 entworfen un
 
 ![Vorschau 360x360 (PC-Simulation der Zeichenroutinen)](bilder/vorschau-360x360.png)
 
-Auf dem quadratischen 4"-Display des ESP32-4848S040C füllt das runde Zifferblatt die Mitte (Durchmesser 480 Pixel), die Ecken tragen die Hintergrundfarbe des Designs:
+Eckige Displays (ab v2.19, derzeit das ESP32-4848S040C) bekommen eigene, rechteckige Layouts, die die ganze Fläche nutzen (in `board.h` steht dafür `BOARD_RECT 1`):
+
+- **Zifferblätter:** Rand, Lünette und Sekunden-Fortschritt sind ein Rechteck mit abgerundeten Ecken. Bei den analogen Designs liegen Striche, Ziffern und Indizes im gleichen Abstand zum Rand wie beim runden Zifferblatt und laufen so in die Ecken hinaus; die Zeiger zeigen weiter von der Mitte aus.
+- **Linke Button-Seite (Buttons 1–4):** vier Dreiecke von der Mitte zu den Kanten, gegenüber den Vierteln um 45° gedreht: oben 10:30–1:30 Uhr (Button 1), rechts 1:30–4:30 (Button 2), unten 4:30–7:30 (Button 3), links 7:30–10:30 (Button 4).
+- **Rechte Button-Seite (Buttons 5–8):** vier Viertel bis in die Ecken (12–3, 3–6, 6–9, 9–12 Uhr).
+- **Fader** werden auf beiden Seiten im Uhrzeigersinn über das Tortenstück gezogen und füllen es im Uhrzeigersinn.
+
+Runde Displays bleiben unverändert. So sieht es auf dem 4"-Display aus (oben die 6 Zifferblätter, unten rechts die beiden Button-Seiten mit Beispielen, „Rollo“ und „Heizung“ als Fader):
 
 ![Vorschau 480x480 (PC-Simulation der Zeichenroutinen)](bilder/vorschau-480x480.png)
 
@@ -206,7 +213,7 @@ Mit PlatformIO werden alle Libraries über `platformio.ini` automatisch geladen.
   Digital hh:mm, Digital hh / mm / ss untereinander, Unix-Timestamp
 - Alle Farben frei wählbar (gleiche Seite), gelten für jedes Design
 - Display-Drehung in 90°-Schritten (gleiche Seite), Touch und Wischrichtungen drehen automatisch mit
-- **Swipe-Buttons:** Auf der Uhr nach rechts wischen → linke Seite mit 4 runden Buttons (oben/rechts/unten/links).
+- **Swipe-Buttons:** Auf der Uhr nach rechts wischen → linke Seite mit 4 runden Buttons (oben/rechts/unten/links; auf eckigen Displays 4 Dreiecke, siehe oben).
   Nach links wischen → rechte Seite mit 4 Viertel-Kuchenstücken (12–3, 3–6, 6–9, 9–12 Uhr).
   In Gegenrichtung wischen oder 20 s nichts tun → zurück zur Uhr.
 - Jeder Button ist wahlweise eine **URL** oder spricht **Home Assistant** an (ab v2.18, siehe unten). Die Mitte zeigt nach dem Tippen kurz „OK“ oder den Fehler.
@@ -229,7 +236,7 @@ Die Uhr spricht die [REST-API von Home Assistant](https://developers.home-assist
 | Action senden | eigene Action, z. B. `light.turn_on`, mit `entity_id` und optionalen JSON-Daten, z. B. `{"brightness_pct":40,"color_name":"red"}` |
 | Event senden | Event mit frei wählbarem Typ (z. B. `klokje_taste`), Daten = JSON-Feld plus `entity_id`, falls eingetragen. In HA per Automation mit Auslöser „Event“ auswerten. |
 
-**Fader:** stellt einen Wert ein und zeigt ihn als Füllstand. Runder Button: von unten nach oben ziehen (oder an die gewünschte Höhe tippen), Viertel: im Uhrzeigersinn entlang des Bogens. Gesendet wird beim Loslassen; wer auf einem Fader beginnt, wechselt dabei nicht die Seite (zum Wischen außerhalb anfangen, auf der Viertel-Seite z. B. in der Mitte).
+**Fader:** stellt einen Wert ein und zeigt ihn als Füllstand. Runder Button: von unten nach oben ziehen (oder an die gewünschte Höhe tippen), Viertel: im Uhrzeigersinn entlang des Bogens. Auf eckigen Displays bei allen Buttons im Uhrzeigersinn über das Tortenstück. Gesendet wird beim Loslassen; wer auf einem Fader beginnt, wechselt dabei nicht die Seite (zum Wischen außerhalb anfangen, auf der Viertel-Seite z. B. in der Mitte).
 
 | Domain | Wert | Action |
 |---|---|---|

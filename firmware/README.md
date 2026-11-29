@@ -12,6 +12,12 @@ Gebaut mit `pio run` (espressif32@6.9.0). Ab v2.14 gibt es je Gerät eigene Date
 
 | Datei | Inhalt | Flash-Adresse |
 |---|---|---|
+| `Smart-Klokje-v2.19-ESP32-2424S012-full.bin` | v2.19 für ESP32-2424S012C-I (unverändert rund, nur Versionssprung): komplett | `0x0` |
+| `Smart-Klokje-v2.19-ESP32-2424S012-app.bin` | v2.19 für ESP32-2424S012C-I: nur die App | `0x10000` |
+| `Smart-Klokje-v2.19-ESP32-S3-Touch-LCD-1.85C-full.bin` | v2.19 für ESP32-S3-Touch-LCD-1.85C (unverändert rund): komplett | `0x0` |
+| `Smart-Klokje-v2.19-ESP32-S3-Touch-LCD-1.85C-app.bin` | v2.19 für ESP32-S3-Touch-LCD-1.85C: nur die App | `0x10000` |
+| `Smart-Klokje-v2.19-ESP32-4848S040C-full.bin` | v2.19 für ESP32-4848S040C (rechteckige Zifferblätter und Button-Seiten): komplett | `0x0` |
+| `Smart-Klokje-v2.19-ESP32-4848S040C-app.bin` | v2.19 für ESP32-4848S040C: nur die App | `0x10000` |
 | `Smart-Klokje-v2.18-ESP32-2424S012-full.bin` | v2.18 für ESP32-2424S012C-I (Home-Assistant-Anbindung, Fader): komplett | `0x0` |
 | `Smart-Klokje-v2.18-ESP32-2424S012-app.bin` | v2.18 für ESP32-2424S012C-I: nur die App | `0x10000` |
 | `Smart-Klokje-v2.18-ESP32-S3-Touch-LCD-1.85C-full.bin` | v2.18 für ESP32-S3-Touch-LCD-1.85C: komplett | `0x0` |
