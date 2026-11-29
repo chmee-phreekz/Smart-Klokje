@@ -12,6 +12,8 @@ const char *designName(uint8_t d) {
     case DESIGN_DIGITAL:   return "Digital hh:mm";
     case DESIGN_STACKED:   return "Digital hh / mm / ss untereinander";
     case DESIGN_TIMESTAMP: return "Unix-Timestamp";
+    case DESIGN_NEON:      return "Neon (Buttons als Leuchtringe)";
+    case DESIGN_TILES:     return "Kacheln (Buttons als Kacheln)";
     default:               return "?";
   }
 }
@@ -63,6 +65,14 @@ const char *buttonPosName(int i) {
     "Links: unten (S)",      "Links: links (W)",
     "Rechts: 12-3 Uhr",      "Rechts: 3-6 Uhr",
     "Rechts: 6-9 Uhr",       "Rechts: 9-12 Uhr",
+  };
+  return (i >= 0 && i < BUTTON_COUNT) ? names[i] : "?";
+}
+
+const char *buttonTileName(int i) {
+  static const char *names[BUTTON_COUNT] = {
+    "oben links", "oben rechts", "unten rechts", "unten links",
+    "oben rechts", "unten rechts", "unten links", "oben links",
   };
   return (i >= 0 && i < BUTTON_COUNT) ? names[i] : "?";
 }

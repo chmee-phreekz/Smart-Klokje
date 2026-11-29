@@ -1,5 +1,5 @@
 /*
-  Smart-Klokje (Version: version.h) – Baustufe 2: 6 Designs, Swipe-Buttons mit URLs und Home Assistant
+  Smart-Klokje (Version: version.h) – Baustufe 2: 8 Designs in 3 Stilen, Swipe-Buttons mit URLs und Home Assistant
   Geräte (Auswahl über board.h / platformio.ini):
     - ESP32-2424S012C-I (ESP32-C3, 1,28" rundes GC9A01-Display 240x240, CST816S-Touch)
     - Waveshare ESP32-S3-Touch-LCD-1.85C (ESP32-S3, 1,85" rundes ST77916-Display 360x360, CST816-Touch)
