@@ -101,9 +101,17 @@ static void fireButton(int idx) {
     // Home Assistant: im Hintergrund senden, Antwort kommt über ha::takeResult()
     if (!b.active()) return;
     ha::press(idx);
-    statusText = "...";
-    statusColor = cfg.theme.numbers;
-    statusUntil = millis() + 6000;
+    if (b.kind == KIND_HA_BUTTON && b.haMode == HA_TRIGGER) {
+      // Trigger ohne Antwort: sofort bestätigen, nicht auf Home Assistant warten
+      bool ok = cfg.haUrl.length();
+      statusText = ok ? "gesendet" : "HA fehlt";
+      statusColor = ok ? 0x40E040 : 0xFF4040;
+      statusUntil = millis() + STATUS_MS;
+    } else {
+      statusText = "...";
+      statusColor = cfg.theme.numbers;
+      statusUntil = millis() + 6000;
+    }
     pressedBtn = -1;
     lastInteraction = millis();
     return;

@@ -1,14 +1,14 @@
-# Smart-Klokje v2.19
+# Smart-Klokje v2.20
 
-**Aktuelle Version: v2.19** · Baustufe 2: 6 Designs, Swipe-Buttons mit Home-Assistant-Anbindung, OTA-Update · jetzt für mehrere Geräte
+**Aktuelle Version: v2.20** · Baustufe 2: 6 Designs, Swipe-Buttons mit Home-Assistant-Anbindung, OTA-Update · jetzt für mehrere Geräte
 
 Firmware „Smart-Klokje“ (früher RundUhr) für runde (und ab v2.17 auch quadratische) ESP32-Touchdisplays. Eine gemeinsame Codebasis, je Gerät ein eigenes Build; **alle Geräte tragen dieselbe Versionsnummer**.
 
 | Gerät | Chip | Display | PlatformIO-Environment | Firmware-Dateien |
 |---|---|---|---|---|
-| [ESP32-2424S012C-I](#gerät-1-esp32-2424s012c-i-128-240240) | ESP32-C3 | 1,28" rund, 240×240, GC9A01 | `esp32-2424s012` | `Smart-Klokje-v2.19-ESP32-2424S012-…` |
-| [Waveshare ESP32-S3-Touch-LCD-1.85C](#gerät-2-waveshare-esp32-s3-touch-lcd-185c-185-360360) | ESP32-S3 | 1,85" rund, 360×360, ST77916 | `ws-s3-touch-lcd-185c` | `Smart-Klokje-v2.19-ESP32-S3-Touch-LCD-1.85C-…` |
-| [Sunton/Guition ESP32-4848S040C](#gerät-3-sunton--guition-esp32-4848s040c-40-480480) | ESP32-S3 | 4,0" quadratisch, 480×480, ST7701S | `esp32-4848s040c` | `Smart-Klokje-v2.19-ESP32-4848S040C-…` |
+| [ESP32-2424S012C-I](#gerät-1-esp32-2424s012c-i-128-240240) | ESP32-C3 | 1,28" rund, 240×240, GC9A01 | `esp32-2424s012` | `Smart-Klokje-v2.20-ESP32-2424S012-…` |
+| [Waveshare ESP32-S3-Touch-LCD-1.85C](#gerät-2-waveshare-esp32-s3-touch-lcd-185c-185-360360) | ESP32-S3 | 1,85" rund, 360×360, ST77916 | `ws-s3-touch-lcd-185c` | `Smart-Klokje-v2.20-ESP32-S3-Touch-LCD-1.85C-…` |
+| [Sunton/Guition ESP32-4848S040C](#gerät-3-sunton--guition-esp32-4848s040c-40-480480) | ESP32-S3 | 4,0" quadratisch, 480×480, ST7701S | `esp32-4848s040c` | `Smart-Klokje-v2.20-ESP32-4848S040C-…` |
 
 ![Vorschau (PC-Simulation der Zeichenroutinen)](docs/vorschau-v2.png)
 
@@ -17,7 +17,7 @@ Firmware „Smart-Klokje“ (früher RundUhr) für runde (und ab v2.17 auch quad
 | | |
 |---|---|
 | Projekt | Smart-Klokje: WLAN-Uhr mit rundem Touchdisplay, 6 Zifferblättern und 8 frei belegbaren Buttons (URL oder Home Assistant, auch als Fader) |
-| Stand | Baustufe 2, Firmware v2.19 (siehe `smart-klokje/version.h`), gleiche Version für alle Geräte |
+| Stand | Baustufe 2, Firmware v2.20 (siehe `smart-klokje/version.h`), gleiche Version für alle Geräte |
 | Geräte | ESP32-2424S012C-I (1,28", 240×240), Waveshare ESP32-S3-Touch-LCD-1.85C (1,85", 360×360) und Sunton/Guition ESP32-4848S040C (4,0", 480×480) |
 | Firmware | Arduino-Framework, gebaut mit PlatformIO (`espressif32@6.9.0` = Arduino-ESP32 2.0.17) |
 | Speicherbedarf | ESP32-2424S012: ca. 1,21 MB Flash (92 % der App-Partition), ca. 49 KB RAM statisch + 115 KB Bildpuffer · ESP32-S3-1.85C: ca. 1,20 MB Flash (18 %), Bildpuffer 253 KB im PSRAM · ESP32-4848S040C: ca. 1,19 MB Flash (18 %), Bildpuffer und Bildspeicher des Panels je 450 KB im PSRAM |
@@ -235,6 +235,7 @@ Die Uhr spricht die [REST-API von Home Assistant](https://developers.home-assist
 | automatisch | passend zur Domain: `light`, `switch`, `fan`, `cover`, `valve`, `input_boolean`, `climate`, `siren`, `humidifier` → `toggle`; `script`, `scene` → `turn_on`; `button`, `input_button` → `press`; `automation` → `trigger`; `lock` → auf-/zuschließen; `media_player` → Play/Pause; `vacuum` → Start/zurück zur Station; `select`, `input_select` → nächste Option; Sensoren nur anzeigen; alles andere `homeassistant.toggle` |
 | Action senden | eigene Action, z. B. `light.turn_on`, mit `entity_id` und optionalen JSON-Daten, z. B. `{"brightness_pct":40,"color_name":"red"}` |
 | Event senden | Event mit frei wählbarem Typ (z. B. `klokje_taste`), Daten = JSON-Feld plus `entity_id`, falls eingetragen. In HA per Automation mit Auslöser „Event“ auswerten. |
+| Trigger (Webhook, ohne Antwort) | ab v2.20: `POST /api/webhook/<Webhook-ID>` mit den JSON-Daten als Body. Die Uhr zeigt sofort „gesendet“, wartet nicht auf eine Antwort und fragt keinen Zustand ab; `entity_id` kann leer bleiben, ein Token ist dafür nicht nötig. In HA eine Automation mit Auslöser „Webhook“ und dieser ID anlegen (Standard: nur aus dem lokalen Netz, Methode POST). |
 
 **Fader:** stellt einen Wert ein und zeigt ihn als Füllstand. Runder Button: von unten nach oben ziehen (oder an die gewünschte Höhe tippen), Viertel: im Uhrzeigersinn entlang des Bogens. Auf eckigen Displays bei allen Buttons im Uhrzeigersinn über das Tortenstück. Gesendet wird beim Loslassen; wer auf einem Fader beginnt, wechselt dabei nicht die Seite (zum Wischen außerhalb anfangen, auf der Viertel-Seite z. B. in der Mitte).
 
