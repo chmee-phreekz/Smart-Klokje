@@ -1,5 +1,5 @@
 /*
-  Smart-Klokje (Version: version.h) – Baustufe 2: 6 Designs, Swipe-Buttons mit URLs
+  Smart-Klokje (Version: version.h) – Baustufe 2: 6 Designs, Swipe-Buttons mit URLs und Home Assistant
   Geräte (Auswahl über board.h / platformio.ini):
     - ESP32-2424S012C-I (ESP32-C3, 1,28" rundes GC9A01-Display 240x240, CST816S-Touch)
     - Waveshare ESP32-S3-Touch-LCD-1.85C (ESP32-S3, 1,85" rundes ST77916-Display 360x360, CST816-Touch)
@@ -14,6 +14,7 @@
   - Nach rechts wischen: linke Seite mit 4 runden Buttons (N/O/S/W)
     Nach links wischen:  rechte Seite mit 4 Vierteln (ab 12 Uhr)
     Tippen auf einen Button sendet dessen URL (http://SmartKlokje-XXXX.local/buttons)
+    oder spricht Home Assistant an (Zustand anzeigen, Action/Event senden, Fader ziehen)
   - Firmware-Update über die Webseite (/update), Fortschritt auf dem Display
   - Zurück zur Uhr: in Gegenrichtung wischen oder 20 s nichts tun
 */
@@ -22,6 +23,7 @@
 #include "clock_face.h"
 #include "net_manager.h"
 #include "button_action.h"
+#include "ha_client.h"
 #include "version.h"
 
 static Settings   cfg;
@@ -55,6 +57,8 @@ static uint32_t touchLast = 0;        // letzter Zeitpunkt mit Berührung
 static bool     longPressHandled = false;
 static uint32_t touchStart = 0;
 static int32_t  tsx, tsy, tlx, tly;   // Start- und letzte Position
+static int      faderIdx = -1;        // gerade gezogener Fader (-1 = keiner)
+static float    faderFrac = 0;
 
 static bool buttonPagesAvailable() {
   return net.mode() == NetManager::Mode::Connected && net.timeSynced();
@@ -65,13 +69,52 @@ static void currentTime(tm &lt, timeval &tv) {
   localtime_r(&tv.tv_sec, &lt);
 }
 
+// Anzeige der Buttons aus Einstellungen und Home-Assistant-Zustand zusammenstellen
+static void buildViews(ButtonView *v) {
+  for (int i = 0; i < BUTTON_COUNT; i++) {
+    const ButtonCfg &b = cfg.buttons[i];
+    v[i].label = b.label;
+    v[i].color = b.color;
+    v[i].active = b.active();
+    if (b.kind == KIND_URL) continue;
+    ha::View hv;
+    bool known = ha::view(i, hv);
+    if (b.kind == KIND_HA_FADER && v[i].active) {
+      v[i].level = (i == faderIdx) ? faderFrac : (known && hv.hasValue ? hv.frac() : 0.0f);
+      if (i == faderIdx) {
+        // beim Ziehen den Zielwert zeigen
+        v[i].sub = hv.hasValue ? ha::formatFrac(hv, faderFrac) : String("...");
+      } else {
+        v[i].sub = known ? hv.text : String("...");
+      }
+    } else if (known) {
+      v[i].sub = hv.text;
+      v[i].dim = !hv.on;
+    }
+    if (known && hv.unavailable) v[i].dim = true;
+  }
+}
+
 static void fireButton(int idx) {
   const ButtonCfg &b = cfg.buttons[idx];
+  if (b.kind != KIND_URL) {
+    // Home Assistant: im Hintergrund senden, Antwort kommt über ha::takeResult()
+    if (!b.active()) return;
+    ha::press(idx);
+    statusText = "...";
+    statusColor = cfg.theme.numbers;
+    statusUntil = millis() + 6000;
+    pressedBtn = -1;
+    lastInteraction = millis();
+    return;
+  }
+  ButtonView views[BUTTON_COUNT];
+  buildViews(views);
   timeval tv;
   tm lt;
   currentTime(lt, tv);
   // gedrückt + "..." anzeigen, dann senden (blockiert max. einige Sekunden)
-  face.drawButtons(page < 0, cfg.buttons, idx, lt, "...", cfg.theme.numbers);
+  face.drawButtons(page < 0, views, idx, lt, "...", cfg.theme.numbers);
   String text;
   int code = sendButtonRequest(b, text);
   statusText = text;
@@ -142,6 +185,19 @@ static void handleTouch() {
     lastInteraction = now;
     touchLast = now;
     pressedBtn = (page != 0) ? ClockFace::hitTest(page < 0, x, y) : -1;
+    faderIdx = -1;
+    if (pressedBtn >= 0 && cfg.buttons[pressedBtn].kind == KIND_HA_FADER && cfg.buttons[pressedBtn].active()) {
+      // Ein Fader gehört der ganzen Geste: Ziehen stellt den Wert ein, kein Seitenwechsel
+      faderIdx = pressedBtn;
+      faderFrac = ClockFace::faderValue(page < 0, faderIdx, x, y);
+      pressedBtn = -1;
+    }
+  } else if (pressed && touchDown && faderIdx >= 0) {
+    tlx = x;
+    tly = y;
+    touchLast = now;
+    lastInteraction = now;
+    faderFrac = ClockFace::faderValue(page < 0, faderIdx, x, y);
   } else if (pressed && touchDown) {
     tlx = x;
     tly = y;
@@ -158,6 +214,18 @@ static void handleTouch() {
     // Wischen in mehrere Tipper (besonders störend auf der Viertel-Seite, wo fast
     // jede Stelle ein Button ist).
     touchDown = false;
+    if (faderIdx >= 0) {
+      char logLine[64];
+      snprintf(logLine, sizeof(logLine), "Fader %d auf %d %%", faderIdx + 1, (int)roundf(faderFrac * 100));
+      net.logTouch(logLine);
+      ha::setFader(faderIdx, faderFrac);
+      statusText = "...";
+      statusColor = cfg.theme.numbers;
+      statusUntil = now + 6000;
+      faderIdx = -1;
+      lastInteraction = now;
+      return;
+    }
     if (!longPressHandled) onRelease(now);
   }
 }
@@ -221,10 +289,22 @@ static void render() {
   uint32_t now = millis();
 
   if (page != 0 && !touchDown && now - lastInteraction > PAGE_IDLE_MS) page = 0;
+  ha::setVisible(page < 0 ? 0x0F : page > 0 ? 0xF0 : 0);
+
+  int rIdx;
+  bool rOk;
+  String rText;
+  if (ha::takeResult(rIdx, rOk, rText)) {   // Antwort von Home Assistant
+    statusText = rText;
+    statusColor = rOk ? 0x40E040 : 0xFF4040;
+    statusUntil = now + STATUS_MS;
+  }
 
   if (page != 0) {
     bool showStatus = statusText.length() && (int32_t)(statusUntil - now) > 0;
-    face.drawButtons(page < 0, cfg.buttons, pressedBtn, lt,
+    ButtonView views[BUTTON_COUNT];
+    buildViews(views);
+    face.drawButtons(page < 0, views, pressedBtn, lt,
                      showStatus ? statusText : String(), statusColor);
     return;
   }
@@ -253,10 +333,13 @@ void setup() {
   net.onOtaProgress(drawOta);
   net.onThumb(sendThumb);
   net.begin();
+  ha::begin();
+  ha::configure(cfg);
 }
 
 void loop() {
   net.loop();
+  if (net.takeButtonsChanged()) ha::configure(cfg);
   if (net.takeDisplayChanged()) {
     if (board::rotation() != cfg.rotation) board::setRotation(cfg.rotation);
     face.setTheme(cfg.theme);

@@ -474,7 +474,30 @@ int ClockFace::hitTest(bool left, int x, int y) {
   return 7;                             // 9-12 Uhr
 }
 
-void ClockFace::drawButtons(bool left, const ButtonCfg *buttons, int pressed, const tm &t,
+float ClockFace::faderValue(bool left, int idx, int x, int y) {
+  if (left) {
+    if (idx < 0 || idx > 3) return 0;
+    float cy = CY + s(LEFT_POS[idx][1]), r = s(LEFT_R - 4);
+    return constrain((cy + r - y) / (2 * r), 0.0f, 1.0f);
+  }
+  static const float START[4] = {270, 0, 90, 180};
+  if (idx < 4 || idx > 7) return 0;
+  float a = atan2f(y - CY, x - CX) / DEG2RAD;    // 0° = 3 Uhr, im Uhrzeigersinn
+  float rel = a - START[idx - 4];
+  while (rel < -135) rel += 360;
+  while (rel >= 225) rel -= 360;
+  return constrain(rel / 90.0f, 0.0f, 1.0f);
+}
+
+// Farbe eines Buttons: gedrückt heller, unbelegt blass, "aus" gedämpft
+static uint32_t buttonColor(const ButtonView &b, bool pressed, uint32_t bg) {
+  uint32_t c = pressed ? mix(b.color, C_WHITE, 0.45f) : b.color;
+  if (!b.active)  return mix(c, bg, 0.55f);
+  if (b.dim)      return mix(c, bg, 0.6f);
+  return c;
+}
+
+void ClockFace::drawButtons(bool left, const ButtonView *buttons, int pressed, const tm &t,
                             const String &status, uint32_t statusColor) {
   if (!_c) return;
   auto &g = *_c;
@@ -482,37 +505,65 @@ void ClockFace::drawButtons(bool left, const ButtonCfg *buttons, int pressed, co
   g.fillScreen(th.background);
   const float lr = s(LEFT_R);
 
+  // Beschriftung, darunter optional der Zustand
+  auto labels = [&](const ButtonView &b, int x, int y, int maxW, uint32_t c) {
+    uint32_t tc = contrastText(c);
+    if (b.sub.length()) {
+      fitText(b.label, x, y - s(9), maxW, &fonts::FreeSansBold9pt7b, tc);
+      fitText(b.sub, x, y + s(11), maxW, &fonts::Font2, tc);
+    } else {
+      fitText(b.label, x, y + s(1), maxW, &fonts::FreeSansBold12pt7b, tc);
+    }
+  };
+
   if (left) {
     for (int i = 0; i < 4; i++) {
-      const ButtonCfg &b = buttons[i];
-      uint32_t c = (pressed == i) ? mix(b.color, C_WHITE, 0.45f) : b.color;
-      if (b.url.isEmpty()) c = mix(c, th.background, 0.55f);
+      const ButtonView &b = buttons[i];
       int x = CX + s(LEFT_POS[i][0]), y = CY + s(LEFT_POS[i][1]);
-      g.fillSmoothCircle(x, y, lr, c);
-      if (pressed == i) {
-        g.fillArc(x, y, lr, lr - s(3), 0, 360, C_WHITE);
+      uint32_t c = buttonColor(b, pressed == i, th.background);
+      if (b.level >= 0) {
+        // Fader: Kreis wie ein Glas, von unten bis zum Wert gefüllt
+        uint32_t full = mix(b.color, C_WHITE, pressed == i ? 0.3f : 0.0f);
+        uint32_t empty = mix(b.color, th.background, 0.72f);
+        g.fillSmoothCircle(x, y, lr, empty);
+        int top = y + lr - (int)(2 * lr * b.level + 0.5f);
+        g.setClipRect(x - lr - 1, top, 2 * lr + 3, y + lr - top + 2);
+        g.fillSmoothCircle(x, y, lr, full);
+        g.clearClipRect();
+        g.drawCircle(x, y, lr, full);
+        c = b.level >= 0.5f ? full : empty;
+      } else {
+        g.fillSmoothCircle(x, y, lr, c);
+        if (pressed == i) g.fillArc(x, y, lr, lr - s(3), 0, 360, C_WHITE);
       }
-      fitText(b.label, x, y + s(1), s(LEFT_R * 2 - 16), &fonts::FreeSansBold12pt7b, contrastText(c));
+      labels(b, x, y, s(LEFT_R * 2 - 16), c);
     }
   } else {
     // Viertel: fillArc-Winkel 0° = 3 Uhr, im Uhrzeigersinn
     static const float START[4] = {270, 0, 90, 180};
+    uint32_t cols[4];
     for (int q = 0; q < 4; q++) {
-      const ButtonCfg &b = buttons[4 + q];
-      uint32_t c = (pressed == 4 + q) ? mix(b.color, C_WHITE, 0.45f) : b.color;
-      if (b.url.isEmpty()) c = mix(c, th.background, 0.55f);
-      g.fillArc(CX, CY, s(119), s(PIE_INNER), START[q], START[q] + 90, c);
+      const ButtonView &b = buttons[4 + q];
+      uint32_t c = buttonColor(b, pressed == 4 + q, th.background);
+      if (b.level >= 0) {
+        // Fader: Bogen im Uhrzeigersinn bis zum Wert gefüllt
+        uint32_t empty = mix(b.color, th.background, 0.72f);
+        g.fillArc(CX, CY, s(119), s(PIE_INNER), START[q], START[q] + 90, empty);
+        if (b.level > 0.005f)
+          g.fillArc(CX, CY, s(119), s(PIE_INNER), START[q], START[q] + 90 * b.level, b.color);
+        c = b.level >= 0.5f ? b.color : empty;
+      } else {
+        g.fillArc(CX, CY, s(119), s(PIE_INNER), START[q], START[q] + 90, c);
+      }
+      cols[q] = c;
     }
     // Fugen zwischen den Stücken
     g.drawWideLine(CX, 0, CX, DW - 1, s(3.0f), th.background);
     g.drawWideLine(0, CY, DW - 1, CY, s(3.0f), th.background);
     for (int q = 0; q < 4; q++) {
-      const ButtonCfg &b = buttons[4 + q];
-      uint32_t c = (pressed == 4 + q) ? mix(b.color, C_WHITE, 0.45f) : b.color;
-      if (b.url.isEmpty()) c = mix(c, th.background, 0.55f);
       float x, y;
       polar(45.0f + q * 90.0f, s(78), x, y);
-      fitText(b.label, x, y, s(66), &fonts::FreeSansBold12pt7b, contrastText(c));
+      labels(buttons[4 + q], x, y, s(66), cols[q]);
     }
   }
 

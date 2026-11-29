@@ -115,7 +115,16 @@ void load(Settings &s) {
     b.url   = p.getString(key(i, 'u').c_str(), "");
     b.color = p.getUInt(key(i, 'c').c_str(), d.color);
     b.post  = p.getBool(key(i, 'm').c_str(), false);
+    b.kind  = p.getUChar(key(i, 'k').c_str(), KIND_URL);
+    if (b.kind > KIND_HA_FADER) b.kind = KIND_URL;
+    b.entity = p.getString(key(i, 'e').c_str(), "");
+    b.haMode = p.getUChar(key(i, 'a').c_str(), HA_AUTO);
+    if (b.haMode > HA_EVENT) b.haMode = HA_AUTO;
+    b.haCall = p.getString(key(i, 's').c_str(), "");
+    b.haData = p.getString(key(i, 'd').c_str(), "");
   }
+  s.haUrl   = p.getString("hau", "");
+  s.haToken = p.getString("hat", "");
   p.end();
 }
 
@@ -178,6 +187,19 @@ void saveButton(int i, const ButtonCfg &b) {
   p.putString(key(i, 'u').c_str(), b.url);
   p.putUInt(key(i, 'c').c_str(), b.color);
   p.putBool(key(i, 'm').c_str(), b.post);
+  p.putUChar(key(i, 'k').c_str(), b.kind);
+  p.putString(key(i, 'e').c_str(), b.entity);
+  p.putUChar(key(i, 'a').c_str(), b.haMode);
+  p.putString(key(i, 's').c_str(), b.haCall);
+  p.putString(key(i, 'd').c_str(), b.haData);
+  p.end();
+}
+
+void saveHa(const String &url, const String &token) {
+  Preferences p;
+  p.begin(NS, false);
+  p.putString("hau", url);
+  p.putString("hat", token);
   p.end();
 }
 

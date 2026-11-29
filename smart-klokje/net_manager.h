@@ -37,6 +37,8 @@ public:
 
   // true, wenn über die Webseite Design/Farben geändert wurden (setzt das Flag zurück)
   bool takeDisplayChanged() { bool c = _displayChanged; _displayChanged = false; return c; }
+  // true, wenn Buttons oder Home-Assistant-Zugang gespeichert wurden (setzt das Flag zurück)
+  bool takeButtonsChanged() { bool c = _buttonsChanged; _buttonsChanged = false; return c; }
 
   static constexpr const char *AP_SSID   = "Smart-Klokje-Setup";
   static constexpr uint32_t CONNECT_TIMEOUT_MS = 20000;   // 20 s
@@ -58,6 +60,8 @@ private:
   void handleButtonsForm();
   void handleButtonsSave();
   void handleButtonTest();
+  void handleHaSave();
+  void handleHaTest();
   void handleTimeForm();
   void handleTimeSave();
   void handleUpdateForm();
@@ -85,6 +89,7 @@ private:
   void (*_thumbCb)(uint8_t, WebServer &) = nullptr;
   String _touchLog;
   bool _displayChanged = false;
+  bool _buttonsChanged = false;
   uint32_t _restartAt = 0;
   String _scanOptions;   // vorbereitete <option>-Liste der gefundenen Netze
 };
